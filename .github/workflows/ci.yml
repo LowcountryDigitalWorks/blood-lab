@@ -89,6 +89,27 @@ jobs:
           test "$bad_status" -eq 2
           python3 tests/diff_test.py
 
+      - name: dc-export-validator (check, test, build, differential)
+        working-directory: dc-export-validator
+        run: |
+          set -euo pipefail
+          blood check
+          blood test
+          blood build
+          ./dc_export_validator fixtures/valid-synthetic-export.json
+          ./dc_export_validator --json fixtures/valid-synthetic-export.json
+          set +e
+          ./dc_export_validator fixtures/invalid-approval-hash-mismatch.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          set +e
+          ./dc_export_validator fixtures/malformed.json
+          bad_status=$?
+          set -e
+          test "$bad_status" -eq 2
+          python3 tests/diff_test.py
+
       - name: bloodpdf-demo (schema validation and SHA-256 determinism)
         working-directory: bloodpdf-demo
         run: |

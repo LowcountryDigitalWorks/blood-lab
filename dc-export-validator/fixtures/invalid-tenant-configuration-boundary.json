@@ -1,0 +1,339 @@
+{
+  "format": "ldw.document-control.export",
+  "version": 1,
+  "exportedAt": "2026-08-10T13:30:00.000Z",
+  "tenant": {
+    "id": "tenant-harbor-demo",
+    "name": "Harbor Works Demo",
+    "slug": "harbor-works-demo"
+  },
+  "tenantConfiguration": {
+    "tenantId": "tenant-other-demo",
+    "permittedDataProfile": "demo_synthetic",
+    "branding": {
+      "companyName": "Lowcountry Digital Works",
+      "primary": "#163b45",
+      "secondary": "#247b78"
+    },
+    "terminology": {
+      "workspace": "Workspace",
+      "document": "Document",
+      "approval": "Approval"
+    },
+    "updatedAt": "2026-08-10T12:00:00.000Z"
+  },
+  "identitySubjects": [
+    {
+      "id": "subject-demo-author",
+      "displayName": "Avery Author",
+      "email": "avery.author@example.invalid",
+      "provider": "external",
+      "providerSubject": "demo-author",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "subject-demo-reviewer",
+      "displayName": "Riley Reviewer",
+      "email": "riley.reviewer@example.invalid",
+      "provider": "external",
+      "providerSubject": "demo-reviewer",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "subject-demo-approver",
+      "displayName": "Alex Approver",
+      "email": "alex.approver@example.invalid",
+      "provider": "external",
+      "providerSubject": "demo-approver",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    }
+  ],
+  "tenantMemberships": [
+    {
+      "id": "membership-demo-1",
+      "tenantId": "tenant-harbor-demo",
+      "subjectId": "subject-demo-author",
+      "status": "active",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "membership-demo-2",
+      "tenantId": "tenant-harbor-demo",
+      "subjectId": "subject-demo-reviewer",
+      "status": "active",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "membership-demo-3",
+      "tenantId": "tenant-harbor-demo",
+      "subjectId": "subject-demo-approver",
+      "status": "active",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    }
+  ],
+  "workspaces": [
+    {
+      "id": "workspace-operations",
+      "tenantId": "tenant-harbor-demo",
+      "name": "Operations"
+    }
+  ],
+  "roleDefinitions": [
+    {
+      "id": "role-author",
+      "key": "author",
+      "name": "Author",
+      "scope": "workspace",
+      "permissions": [],
+      "isSystem": true,
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "role-reviewer",
+      "key": "reviewer",
+      "name": "Reviewer",
+      "scope": "workspace",
+      "permissions": [],
+      "isSystem": true,
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "role-approver",
+      "key": "approver",
+      "name": "Approver",
+      "scope": "workspace",
+      "permissions": [],
+      "isSystem": true,
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    }
+  ],
+  "roleBindings": [
+    {
+      "id": "binding-demo-author",
+      "roleDefinitionId": "role-author",
+      "subjectId": "subject-demo-author",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "binding-demo-reviewer",
+      "roleDefinitionId": "role-reviewer",
+      "subjectId": "subject-demo-reviewer",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    },
+    {
+      "id": "binding-demo-approver",
+      "roleDefinitionId": "role-approver",
+      "subjectId": "subject-demo-approver",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "createdAt": "2026-08-10T12:00:00.000Z"
+    }
+  ],
+  "documents": [
+    {
+      "id": "document-harbor-opening",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "title": "Harbor Opening Checklist",
+      "status": "draft",
+      "currentVersionId": "version-harbor-opening-2",
+      "sourceTemplateId": "template-standard-operating-procedure",
+      "sourceTemplateVersion": 1,
+      "sourceTemplateHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "templateProvenance": "approved_template"
+    }
+  ],
+  "documentVersions": [
+    {
+      "id": "version-harbor-opening-1",
+      "tenantId": "tenant-harbor-demo",
+      "documentId": "document-harbor-opening",
+      "versionNumber": 1,
+      "contentHash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "contentProvider": "r2",
+      "contentKey": "tenants/tenant-harbor-demo/workspaces/workspace-operations/documents/document-harbor-opening/versions/version-harbor-opening-1/content",
+      "createdBySubjectId": "subject-demo-author",
+      "createdAt": "2026-08-10T12:30:00.000Z"
+    },
+    {
+      "id": "version-harbor-opening-2",
+      "tenantId": "tenant-harbor-demo",
+      "documentId": "document-harbor-opening",
+      "versionNumber": 2,
+      "contentHash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "contentProvider": "r2",
+      "contentKey": "tenants/tenant-harbor-demo/workspaces/workspace-operations/documents/document-harbor-opening/versions/version-harbor-opening-2/content",
+      "createdBySubjectId": "subject-demo-author",
+      "createdAt": "2026-08-10T13:15:00.000Z"
+    }
+  ],
+  "templates": [
+    {
+      "id": "template-standard-operating-procedure",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "name": "Standard Operating Procedure",
+      "currentVersion": 1
+    }
+  ],
+  "templateVersions": [
+    {
+      "id": "template-version-standard-operating-procedure-1",
+      "tenantId": "tenant-harbor-demo",
+      "templateId": "template-standard-operating-procedure",
+      "versionNumber": 1,
+      "lifecycleState": "published",
+      "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contentProvider": "r2",
+      "contentKey": "tenants/tenant-harbor-demo/workspaces/workspace-operations/templates/template-standard-operating-procedure/versions/template-version-standard-operating-procedure-1/content",
+      "createdBySubjectId": "subject-demo-author",
+      "provenance": "LDW synthetic demo fixture",
+      "createdAt": "2026-08-10T12:00:00.000Z",
+      "publishedAt": "2026-08-10T12:15:00.000Z"
+    }
+  ],
+  "workflowDefinitions": [
+    {
+      "id": "workflow-standard-review",
+      "tenantId": "tenant-harbor-demo",
+      "name": "Standard review and approval",
+      "version": 1,
+      "states": [
+        "draft",
+        "review",
+        "approval",
+        "approved",
+        "rejected"
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "review"
+        },
+        {
+          "from": "review",
+          "to": "draft"
+        },
+        {
+          "from": "review",
+          "to": "approval"
+        },
+        {
+          "from": "approval",
+          "to": "draft"
+        },
+        {
+          "from": "approval",
+          "to": "approved"
+        },
+        {
+          "from": "approval",
+          "to": "rejected"
+        },
+        {
+          "from": "rejected",
+          "to": "draft"
+        }
+      ]
+    }
+  ],
+  "workflowInstances": [
+    {
+      "id": "workflow-instance-version-1",
+      "tenantId": "tenant-harbor-demo",
+      "documentId": "document-harbor-opening",
+      "documentVersionId": "version-harbor-opening-1",
+      "workflowDefinitionId": "workflow-standard-review",
+      "workflowDefinitionVersion": 1,
+      "state": "approved"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "review-version-1",
+      "tenantId": "tenant-harbor-demo",
+      "workflowInstanceId": "workflow-instance-version-1",
+      "documentVersionId": "version-harbor-opening-1",
+      "actorSubjectId": "subject-demo-reviewer",
+      "decision": "accepted",
+      "comment": "Synthetic review completed.",
+      "createdAt": "2026-08-10T12:45:00.000Z"
+    }
+  ],
+  "approvals": [
+    {
+      "id": "approval-version-1",
+      "tenantId": "tenant-harbor-demo",
+      "documentId": "document-harbor-opening",
+      "documentVersionId": "version-harbor-opening-1",
+      "contentHash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "actorSubjectId": "subject-demo-approver",
+      "workflowInstanceId": "workflow-instance-version-1",
+      "workflowDefinitionId": "workflow-standard-review",
+      "workflowDefinitionVersion": 1,
+      "approvedAt": "2026-08-10T13:00:00.000Z"
+    }
+  ],
+  "auditEvents": [
+    {
+      "id": "audit-version-1-created",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "actorSubjectId": "subject-demo-author",
+      "eventType": "document.version.created",
+      "entityType": "document_version",
+      "entityId": "version-harbor-opening-1",
+      "occurredAt": "2026-08-10T12:30:00.000Z",
+      "payload": {
+        "versionNumber": 1,
+        "contentHash": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    },
+    {
+      "id": "audit-version-1-reviewed",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "actorSubjectId": "subject-demo-reviewer",
+      "eventType": "document.version.reviewed",
+      "entityType": "document_version",
+      "entityId": "version-harbor-opening-1",
+      "occurredAt": "2026-08-10T12:45:00.000Z",
+      "payload": {
+        "reviewId": "review-version-1",
+        "decision": "accepted"
+      }
+    },
+    {
+      "id": "audit-version-1-approved",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "actorSubjectId": "subject-demo-approver",
+      "eventType": "document.version.approved",
+      "entityType": "document_version",
+      "entityId": "version-harbor-opening-1",
+      "occurredAt": "2026-08-10T13:00:00.000Z",
+      "payload": {
+        "approvalId": "approval-version-1",
+        "contentHash": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    },
+    {
+      "id": "audit-version-2-created",
+      "tenantId": "tenant-harbor-demo",
+      "workspaceId": "workspace-operations",
+      "actorSubjectId": "subject-demo-author",
+      "eventType": "document.version.created",
+      "entityType": "document_version",
+      "entityId": "version-harbor-opening-2",
+      "occurredAt": "2026-08-10T13:15:00.000Z",
+      "payload": {
+        "versionNumber": 2,
+        "contentHash": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    }
+  ]
+}

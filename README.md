@@ -69,6 +69,32 @@ Features:
 - Differential test suite (`schema-validator/tests/diff_test.py`) comparing the compiled Blood binary against `schema-validator/tests/reference_validator.py` across 23 synthetic fixtures (valid, invalid, edge-case, and malformed; asserts `0` mismatches on exit code and byte-identical JSON output).
 - Exit code `0` means valid, `1` means invalid (schema violations), and `2` means unreadable or malformed JSON.
 
+### dc-export-validator (v0.1 — Phase 2b shadow differential port)
+
+Non-production shadow differential port of the deterministic portable-export validation rules in [LowcountryDigitalWorks/document-control](https://github.com/LowcountryDigitalWorks/document-control) `src/application/export.ts` (`parseExport`, `validatePortableExport`, `assertCanonicalHash`) at commit `d5173286e24aca55b8fcab631e82eadf08d22c40`, following `docs/contracts/export-v1.md`.
+
+Covered rules:
+
+- format/version discriminator (`ldw.document-control.export`, version `1`) and required top-level records/collections (including the optional additive `workflowDefinitionLifecycles` and `workspaceWorkflowAssignments`);
+- required non-empty tenant `id`/`name`/`slug` and `exportedAt`;
+- duplicate `id` checks (`identitySubjects`, `workspaces`, `documents`, `documentVersions`, `templates`, `workflowInstances`, `roleDefinitions`) and duplicate lifecycle versions;
+- tenant boundary isolation for tenant configuration, workspaces, memberships, roles, bindings, templates, documents, versions, workflows, reviews, approvals, and audit events;
+- referential integrity for subjects, workspaces, documents, document versions, templates, workflow definitions, and workflow instances; role scope and binding rules;
+- approved-template provenance (exact template ID/version/hash);
+- canonical hash format `^sha256:[a-f0-9]{64}$` on template versions, document versions, and approvals;
+- document-version `changeSummary` (3–500 UTF-16 units after trim, no control characters);
+- workflow definition structure, lifecycle completeness, workspace assignment integrity (missing/retired versions, one default per workspace), and instance state binding;
+- exact approval binding (document, version ID, `sha256:` content hash, workflow instance, workflow definition ID/version).
+
+The TypeScript validator throws on the first violation, so the port reports at most one error, using the TypeScript message text.
+
+Features:
+
+- `--json` deterministic JSON output (`valid`, `format`, `error_count`, `errors`) and human-readable default output; reads a file or stdin.
+- 57 committed fixtures under `dc-export-validator/fixtures/` (6 valid, 49 invalid, 2 malformed), all derived from the synthetic `Harbor Works Demo` export (`*.example.invalid` identities only).
+- Differential test suite (`dc-export-validator/tests/diff_test.py`) comparing the compiled Blood binary against `dc-export-validator/tests/reference_validator.py` across 133 cases (57 committed fixtures + generated edge/malformed/missing-file/stdin cases + the 10 cases of `tests/unit/export-roundtrip.test.ts`), asserting `0` mismatches on exit code and byte-identical JSON output.
+- Exit code `0` means valid, `1` means invalid, and `2` means unreadable input, malformed JSON, or a usage error.
+
 ### bloodpdf-demo
 
 Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md` and `bloodpdf-demo/README.md`):
@@ -83,8 +109,8 @@ Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sa
 
 ## Requirements
 
-- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, and `schema-validator`
-- Python 3 for `ledger-validator/tests/diff_test.py` and `schema-validator/tests/diff_test.py`
+- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, and `dc-export-validator`
+- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, and `dc-export-validator/tests/diff_test.py`
 - Node.js 20 or newer for `bloodpdf-demo`
 
 ## Build and test
@@ -105,6 +131,11 @@ blood check && blood test && blood build
 ./schema_validator --json fixtures/valid-discovery.json
 python3 tests/diff_test.py
 
+cd ../dc-export-validator
+blood check && blood test && blood build
+./dc_export_validator --json fixtures/valid-synthetic-export.json
+python3 tests/diff_test.py
+
 cd ../bloodpdf-demo
 npm ci
 node validate-evidence-pack.mjs
@@ -115,7 +146,7 @@ node shadow-compare.mjs
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all three Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator` and 23-case `schema-validator` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
+`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all four Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, and 133-case `dc-export-validator` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
 
 ## License
 
