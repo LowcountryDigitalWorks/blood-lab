@@ -110,6 +110,27 @@ jobs:
           test "$bad_status" -eq 2
           python3 tests/diff_test.py
 
+      - name: sx-attachment-metadata (check, test, build, differential)
+        working-directory: sx-attachment-metadata
+        run: |
+          set -euo pipefail
+          blood check
+          blood test
+          blood build
+          ./sx_attachment_metadata fixtures/src01-normalizes-bounded-declared-metadata.json
+          ./sx_attachment_metadata --json fixtures/src05-path-safe-filename.json
+          set +e
+          ./sx_attachment_metadata fixtures/src02-rejects-oversized.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          set +e
+          ./sx_attachment_metadata fixtures/malformed.json
+          bad_status=$?
+          set -e
+          test "$bad_status" -eq 2
+          python3 tests/diff_test.py
+
       - name: bloodpdf-demo (schema validation and SHA-256 determinism)
         working-directory: bloodpdf-demo
         run: |

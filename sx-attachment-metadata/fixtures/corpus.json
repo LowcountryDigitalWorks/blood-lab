@@ -1,0 +1,1245 @@
+{
+ "description": "Full synthetic sx-attachment-metadata fixture corpus (secure-exchange attachment.ts @ 1fe74deeb4c346872070e2a4c75ec4e824d191fc). Each entry is the exact text of one request file.",
+ "cases": [
+  {
+   "name": "alias-normalize.json",
+   "content": "{\"operation\": \"normalizeDeclaredAttachmentMetadata\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "att-alias.json",
+   "content": "{\"operation\": \"validateAttachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att-missing-state.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att-null.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": null}"
+  },
+  {
+   "name": "att00.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att01.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"a/b.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att02.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"a\\\\b.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att03.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att04.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att05.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att06.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"\\u0001.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att07.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 0}}"
+  },
+  {
+   "name": "att08.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"clean\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att09.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": 5, \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att10.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": null, \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att11.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 0, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att12.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": 5, \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att13.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": [\"a.pdf\"], \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att14.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": [\"\\u0001\"], \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att15.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": [5], \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att16.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": {}, \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att17.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": true, \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att18.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1.0}}"
+  },
+  {
+   "name": "att19.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 100.0, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att20.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att21.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": null, \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att22.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": [\"CLEAN\"], \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "att23.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": -1}}"
+  },
+  {
+   "name": "att24.json",
+   "content": "{\"operation\": \"attachment\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"ok name.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "bom.json",
+   "content": "\ufeff{\"operation\":\"policy\",\"policy\":{\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "cat00.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat01.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"TEXT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat02.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"IMAGE\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat03.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"ARCHIVE\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat04.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"document\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat05.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat06.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": null, \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat07.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": 5, \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat08.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": [\"DOCUMENT\"], \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cat09.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": {}, \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "cats-string-substring.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": \"DOCUMENT\", \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOC\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "dup-keys.json",
+   "content": "{\"operation\":\"policy\",\"operation\":\"normalize\",\"policy\":{\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]},\"input\":{\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "ext-string-substring.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\"], \"allowedExtensions\": \"pdf\"}, \"input\": {\"originalDisplayFilename\": \"a.pd\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "filename-array.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": [\"a.pdf\"], \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "filename-bool.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": true, \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "filename-null.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": null, \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "filename-number.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": 5, \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "fn00.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"../../x.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn01.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"..\\\\..\\\\x.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn02.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"...pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn03.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"  . .pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn04.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a   b.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn05.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"CON.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn06.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"nul.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn07.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"PRN.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn08.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"COM1.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn09.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"LPT1.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn10.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"aux.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn11.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"...\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn12.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"/\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn13.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a/b/\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn14.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\\\\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn15.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\u00e9\\u4e2d.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn16.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\ud83d\\ude00.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn17.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn18.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a\\u00a0b.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn19.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a\\tb.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn20.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"-rf.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn21.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a_b-c.d.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn22.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"file.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn23.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"file.tar.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn24.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \".pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn25.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a.\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn26.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"x.pdf...\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn27.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"x.pdf   \", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn28.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn29.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \" \", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn30.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \".\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn31.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"..\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn32.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\\\..\\\\..\\\\etc\\\\passwd.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn33.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"C:\\\\fakepath\\\\notes.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn34.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a/b\\\\c/d.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn35.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"report\\u007f.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn36.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"report\\u0085.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn37.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn38.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn39.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.pd.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn40.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"dir/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn41.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn42.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn43.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn44.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a.pdf\\u202eexe\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn45.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"semi;colon.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn46.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"quote\\\".pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn47.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \" lead.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn48.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \".hidden.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn49.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"..pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn50.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a..pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn51.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"tab\\u000b.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn52.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"nel\\u0085.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn53.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"zero\\u200bwidth.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn54.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"em\\u2014dash.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn55.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"under_score-name.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn56.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"MiXeD.TxT\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn57.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"trailing.space.txt \", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn58.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"  ...  \", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn59.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a b c.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn60.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"x.PDF.TXT\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn61.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"noext\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn62.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a.\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn63.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \".txt.\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn64.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\u0130.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn65.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\u03a3.txt\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn66.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"%2e%2e%2f.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn67.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"file:///tmp/x.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn68.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"\\\\\\\\server\\\\share\\\\x.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn69.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"|\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn70.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"<>.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn71.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a?b.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "fn72.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"a*b.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "input-missing.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "input-null.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": null}"
+  },
+  {
+   "name": "malformed-empty.json",
+   "content": ""
+  },
+  {
+   "name": "malformed-nan.json",
+   "content": "{\"operation\": NaN}"
+  },
+  {
+   "name": "malformed.json",
+   "content": "{\"operation\":"
+  },
+  {
+   "name": "mt00.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt01.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt02.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt03.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"TEXT/PLAIN\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt04.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf; charset=utf-8\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt05.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt06.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"/pdf\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt07.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt08.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"a/b/c\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt09.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": null, \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt10.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": 5, \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt11.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": [], \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt12.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": {}, \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt13.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt14.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"\\u00a0text/plain\\u3000\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt15.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"text/plain\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt16.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\\n\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "mt17.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "normalize-policy-null.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": null, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "number-forms.json",
+   "content": "{\"operation\":\"normalize\",\"policy\":{\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]},\"input\":{\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 4.2e1}}"
+  },
+  {
+   "name": "op-missing.json",
+   "content": "{\"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "op-number.json",
+   "content": "{\"operation\": 5}"
+  },
+  {
+   "name": "op-unknown.json",
+   "content": "{\"operation\": \"delete\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol-alias.json",
+   "content": "{\"operation\": \"validateAttachmentFilePolicy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol-array.json",
+   "content": "{\"operation\": \"policy\", \"policy\": []}"
+  },
+  {
+   "name": "pol-missing-extensions.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"]}}"
+  },
+  {
+   "name": "pol-missing.json",
+   "content": "{\"operation\": \"policy\"}"
+  },
+  {
+   "name": "pol-null.json",
+   "content": "{\"operation\": \"policy\", \"policy\": null}"
+  },
+  {
+   "name": "pol00.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol01.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": 5, \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol02.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": null, \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol03.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": [], \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol04.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": [\"x\"], \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol05.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol06.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 0, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol07.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": -5, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol08.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1.5, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol09.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": \"1024\", \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol10.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 21, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol11.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 20, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol12.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 0, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol13.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 2.5, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol14.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol15.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"DOCUMENT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol16.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": \"DOCUMENT\", \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol17.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"C0\", \"C1\", \"C2\", \"C3\", \"C4\", \"C5\", \"C6\", \"C7\", \"C8\", \"C9\", \"C10\", \"C11\", \"C12\", \"C13\", \"C14\", \"C15\", \"C16\", \"C17\", \"C18\", \"C19\", \"C20\", \"C21\", \"C22\", \"C23\", \"C24\", \"C25\", \"C26\", \"C27\", \"C28\", \"C29\", \"C30\", \"C31\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol18.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": \"application/pdf\", \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol19.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"Application/PDF\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol20.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", 5], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol21.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", null], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol22.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol23.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"a/b/c\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol24.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol25.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol26.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol27.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": \"pdf\"}}"
+  },
+  {
+   "name": "pol28.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": 5}}"
+  },
+  {
+   "name": "pol29.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": {}}}"
+  },
+  {
+   "name": "pol30.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": null}}"
+  },
+  {
+   "name": "pol31.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", 5]}}"
+  },
+  {
+   "name": "pol32.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", null]}}"
+  },
+  {
+   "name": "pol33.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", [\"txt\"]]}}"
+  },
+  {
+   "name": "pol34.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"e0\", \"e1\", \"e2\", \"e3\", \"e4\", \"e5\", \"e6\", \"e7\", \"e8\", \"e9\", \"e10\", \"e11\", \"e12\", \"e13\", \"e14\", \"e15\", \"e16\", \"e17\", \"e18\", \"e19\", \"e20\", \"e21\", \"e22\", \"e23\", \"e24\", \"e25\", \"e26\", \"e27\", \"e28\", \"e29\", \"e30\", \"e31\", \"e32\"]}}"
+  },
+  {
+   "name": "pol35.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"e0\", \"e1\", \"e2\", \"e3\", \"e4\", \"e5\", \"e6\", \"e7\", \"e8\", \"e9\", \"e10\", \"e11\", \"e12\", \"e13\", \"e14\", \"e15\", \"e16\", \"e17\", \"e18\", \"e19\", \"e20\", \"e21\", \"e22\", \"e23\", \"e24\", \"e25\", \"e26\", \"e27\", \"e28\", \"e29\", \"e30\", \"e31\"]}}"
+  },
+  {
+   "name": "pol36.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"PDF\"]}}"
+  },
+  {
+   "name": "pol37.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\".pdf\"]}}"
+  },
+  {
+   "name": "pol38.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"p df\"]}}"
+  },
+  {
+   "name": "pol39.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"abcdefghijklmnopq\"]}}"
+  },
+  {
+   "name": "pol40.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"abcdefghijklmnop\"]}}"
+  },
+  {
+   "name": "pol41.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"\"]}}"
+  },
+  {
+   "name": "pol42.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\", \"PDF\"]}}"
+  },
+  {
+   "name": "pol43.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": null, \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "pol44.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": null, \"allowedExtensions\": [\"pdf\", \"txt\"]}}"
+  },
+  {
+   "name": "poln00.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln01.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": 5, \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln02.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": null, \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln03.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": [], \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln04.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": [\"x\"], \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln05.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln06.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 0, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln07.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": -5, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln08.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1.5, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln09.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": \"1024\", \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln10.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 21, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln11.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 20, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln12.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 0, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln13.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 2.5, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln14.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln15.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"DOCUMENT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln16.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": \"DOCUMENT\", \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln17.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"C0\", \"C1\", \"C2\", \"C3\", \"C4\", \"C5\", \"C6\", \"C7\", \"C8\", \"C9\", \"C10\", \"C11\", \"C12\", \"C13\", \"C14\", \"C15\", \"C16\", \"C17\", \"C18\", \"C19\", \"C20\", \"C21\", \"C22\", \"C23\", \"C24\", \"C25\", \"C26\", \"C27\", \"C28\", \"C29\", \"C30\", \"C31\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln18.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": \"application/pdf\", \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln19.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"Application/PDF\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln20.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", 5], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln21.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", null], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln22.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln23.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"a/b/c\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln24.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln25.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln26.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln27.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": \"pdf\"}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln28.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": 5}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln29.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": {}}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln30.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": null}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln31.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", 5]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln32.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", null]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln33.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", [\"txt\"]]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln34.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"e0\", \"e1\", \"e2\", \"e3\", \"e4\", \"e5\", \"e6\", \"e7\", \"e8\", \"e9\", \"e10\", \"e11\", \"e12\", \"e13\", \"e14\", \"e15\", \"e16\", \"e17\", \"e18\", \"e19\", \"e20\", \"e21\", \"e22\", \"e23\", \"e24\", \"e25\", \"e26\", \"e27\", \"e28\", \"e29\", \"e30\", \"e31\", \"e32\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln35.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"e0\", \"e1\", \"e2\", \"e3\", \"e4\", \"e5\", \"e6\", \"e7\", \"e8\", \"e9\", \"e10\", \"e11\", \"e12\", \"e13\", \"e14\", \"e15\", \"e16\", \"e17\", \"e18\", \"e19\", \"e20\", \"e21\", \"e22\", \"e23\", \"e24\", \"e25\", \"e26\", \"e27\", \"e28\", \"e29\", \"e30\", \"e31\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln36.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"PDF\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln37.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\".pdf\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln38.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"p df\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln39.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"abcdefghijklmnopq\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln40.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"abcdefghijklmnop\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln41.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln42.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\", \"PDF\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln43.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": null, \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "poln44.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": null, \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "root-array.json",
+   "content": "[]"
+  },
+  {
+   "name": "root-null.json",
+   "content": "null"
+  },
+  {
+   "name": "root-number.json",
+   "content": "7"
+  },
+  {
+   "name": "root-string.json",
+   "content": "\"normalize\""
+  },
+  {
+   "name": "rq-alias.json",
+   "content": "{\"operation\": \"requireAttachmentRetrievable\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "rq-deleted-null.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1, \"deletedAt\": null}}"
+  },
+  {
+   "name": "rq-deleted.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1, \"deletedAt\": \"t\"}}"
+  },
+  {
+   "name": "rq-missing.json",
+   "content": "{\"operation\": \"retrieve\"}"
+  },
+  {
+   "name": "rq-null.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": null}"
+  },
+  {
+   "name": "scan-alias.json",
+   "content": "{\"operation\": \"applyAttachmentScanResult\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan-att-string.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": \"x\", \"scanResultRef\": \"s\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan-missing-ref.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan00.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"scan-clean\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan01.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan02.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": \"clean\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan03.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\\n\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan04.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan05.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan06.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 2, \"lastScanResultRef\": \"scan-clean\", \"lastScanOutcome\": \"CLEAN\", \"lastScanAt\": \"2026-08-12T21:01:00.000Z\"}, \"scanResultRef\": \"scan-clean\", \"outcome\": \"MALICIOUS\", \"at\": \"t2\"}"
+  },
+  {
+   "name": "scan07.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"PENDING_UPLOAD\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan08.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": 5, \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan09.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": null, \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan10.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": null, \"scanResultRef\": \"s\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan11.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": null, \"at\": \"t\"}"
+  },
+  {
+   "name": "scan12.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": [\"a\"], \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan13.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": [5], \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan14.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": [\"CLEAN\"], \"at\": \"t\"}"
+  },
+  {
+   "name": "scan15.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1, \"lastScanResultRef\": \"scan-clean\", \"lastScanOutcome\": \"MALICIOUS\"}, \"scanResultRef\": \"scan-clean\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan16.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"REJECTED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan17.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"DELETED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": \"INDETERMINATE\", \"at\": \"t\"}"
+  },
+  {
+   "name": "scan18.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"s\", \"outcome\": \"INDETERMINATE\", \"at\": null}"
+  },
+  {
+   "name": "scan19.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 2.0}, \"scanResultRef\": \"s\", \"outcome\": \"CLEAN\", \"at\": \"t\"}"
+  },
+  {
+   "name": "size00.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 0}}"
+  },
+  {
+   "name": "size01.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": -1}}"
+  },
+  {
+   "name": "size02.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 1024}}"
+  },
+  {
+   "name": "size03.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 1025}}"
+  },
+  {
+   "name": "size04.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 1.5}}"
+  },
+  {
+   "name": "size05.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": \"42\"}}"
+  },
+  {
+   "name": "size06.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": null}}"
+  },
+  {
+   "name": "size07.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 9007199254740992}}"
+  },
+  {
+   "name": "size08.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 100.0}}"
+  },
+  {
+   "name": "size09.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 1}}"
+  },
+  {
+   "name": "size10.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 1023}}"
+  },
+  {
+   "name": "size11.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": -0.0}}"
+  },
+  {
+   "name": "size12.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": true}}"
+  },
+  {
+   "name": "size13.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": []}}"
+  },
+  {
+   "name": "size14.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": {}}}"
+  },
+  {
+   "name": "size15.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": Infinity}}"
+  },
+  {
+   "name": "size16.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 0.0}}"
+  },
+  {
+   "name": "size17.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 9007199254740991}}"
+  },
+  {
+   "name": "src01-normalizes-bounded-declared-metadata.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"Record.PDF\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \" Application/PDF \", \"sizeBytes\": 42}}"
+  },
+  {
+   "name": "src02-rejects-oversized.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"large.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 1025}}"
+  },
+  {
+   "name": "src03-unsupported-media-type.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"image.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"image/png\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "src04-unsupported-extension.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"archive.zip\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "src05-path-safe-filename.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"../../folder/report.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "src06-control-shaped-filename.json",
+   "content": "{\"operation\": \"normalize\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"txt\"]}, \"input\": {\"originalDisplayFilename\": \"report\\r\\nInjected.pdf\", \"declaredMediaCategory\": \"DOCUMENT\", \"declaredMediaType\": \"application/pdf\", \"sizeBytes\": 10}}"
+  },
+  {
+   "name": "src07-invalid-policy-duplicate-extensions.json",
+   "content": "{\"operation\": \"policy\", \"policy\": {\"policyRef\": \"attachment-policy-a-v1\", \"deploymentId\": \"deployment-a\", \"maxAttachmentSizeBytes\": 1024, \"maxAttachmentsPerMessage\": 3, \"allowedMediaCategories\": [\"DOCUMENT\", \"TEXT\"], \"allowedMediaTypes\": [\"application/pdf\", \"text/plain\"], \"allowedExtensions\": [\"pdf\", \"pdf\"]}}"
+  },
+  {
+   "name": "src08-clean-scan.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"scan-clean\", \"outcome\": \"CLEAN\", \"at\": \"2026-08-12T21:01:00.000Z\"}"
+  },
+  {
+   "name": "src09-malicious-scan.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"scan-malicious\", \"outcome\": \"MALICIOUS\", \"at\": \"2026-08-12T21:01:00.000Z\"}"
+  },
+  {
+   "name": "src10-indeterminate-scan.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}, \"scanResultRef\": \"scan-unknown\", \"outcome\": \"INDETERMINATE\", \"at\": \"2026-08-12T21:01:00.000Z\"}"
+  },
+  {
+   "name": "src11-exact-replay-idempotent.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 2, \"lastScanResultRef\": \"scan-clean\", \"lastScanOutcome\": \"CLEAN\", \"lastScanAt\": \"2026-08-12T21:01:00.000Z\"}, \"scanResultRef\": \"scan-clean\", \"outcome\": \"CLEAN\", \"at\": \"2026-08-12T21:02:00.000Z\"}"
+  },
+  {
+   "name": "src12-new-scan-from-clean.json",
+   "content": "{\"operation\": \"scan\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 2, \"lastScanResultRef\": \"scan-clean\", \"lastScanOutcome\": \"CLEAN\", \"lastScanAt\": \"2026-08-12T21:01:00.000Z\"}, \"scanResultRef\": \"scan-late\", \"outcome\": \"MALICIOUS\", \"at\": \"2026-08-12T21:02:00.000Z\"}"
+  },
+  {
+   "name": "src13a-retrieve-clean.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"CLEAN\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "src13b-retrieve-deleted.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"DELETED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "src13b-retrieve-pending_upload.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"PENDING_UPLOAD\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "src13b-retrieve-quarantined.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"QUARANTINED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  },
+  {
+   "name": "src13b-retrieve-rejected.json",
+   "content": "{\"operation\": \"retrieve\", \"attachment\": {\"attachmentId\": \"attachment-a\", \"deploymentId\": \"deployment-a\", \"threadId\": \"thread-a\", \"messageId\": \"message-a\", \"originalDisplayFilename\": \"document.pdf\", \"safeDownloadFilename\": \"document.pdf\", \"normalizedMediaCategory\": \"DOCUMENT\", \"normalizedMediaType\": \"application/pdf\", \"normalizedExtension\": \"pdf\", \"sizeBytes\": 4, \"contentRef\": \"content-ref-a\", \"state\": \"REJECTED\", \"createdAt\": \"2026-08-12T21:00:00.000Z\", \"version\": 1}}"
+  }
+ ]
+}

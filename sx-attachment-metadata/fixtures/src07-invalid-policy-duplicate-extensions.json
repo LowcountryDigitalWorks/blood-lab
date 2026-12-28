@@ -1,0 +1,1 @@
+{"operation": "policy", "policy": {"policyRef": "attachment-policy-a-v1", "deploymentId": "deployment-a", "maxAttachmentSizeBytes": 1024, "maxAttachmentsPerMessage": 3, "allowedMediaCategories": ["DOCUMENT", "TEXT"], "allowedMediaTypes": ["application/pdf", "text/plain"], "allowedExtensions": ["pdf", "pdf"]}}

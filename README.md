@@ -95,6 +95,29 @@ Features:
 - Differential test suite (`dc-export-validator/tests/diff_test.py`) comparing the compiled Blood binary against `dc-export-validator/tests/reference_validator.py` across 133 cases (57 committed fixtures + generated edge/malformed/missing-file/stdin cases + the 10 cases of `tests/unit/export-roundtrip.test.ts`), asserting `0` mismatches on exit code and byte-identical JSON output.
 - Exit code `0` means valid, `1` means invalid, and `2` means unreadable input, malformed JSON, or a usage error.
 
+### sx-attachment-metadata (v0.1 — Phase 2c shadow differential port)
+
+Non-production shadow differential port of the deterministic attachment rules in [LowcountryDigitalWorks/secure-exchange](https://github.com/LowcountryDigitalWorks/secure-exchange) `src/domain/attachment.ts` (`validateAttachmentFilePolicy`, `normalizeDeclaredAttachmentMetadata`, `safeFilename`, `extensionFromFilename`, `validateAttachment`, `applyAttachmentScanResult`, `requireAttachmentRetrievable`) at commit `1fe74deeb4c346872070e2a4c75ec4e824d191fc`.
+
+Covered rules:
+
+- attachment file policy: non-empty `policyRef`/`deploymentId`, positive safe-integer size and per-message limits (`maxAttachmentsPerMessage <= 20`), non-empty bounded (max 32) unique allow-lists, lowercase normalized media types (`type/subtype`, max 128) and extensions (max 16);
+- declared metadata: display filename length 1–255 UTF-16 units with no C0/DEL control characters (CRLF injection is rejected, not stripped), positive safe-integer `sizeBytes` within `maxAttachmentSizeBytes`, permitted media category, trimmed/lowercased permitted media type, and permitted extension derived from the safe filename;
+- path-safe download filename: keeps only the last `/` or `\` segment (strips traversal), replaces every character outside `A-Za-z0-9._ -` with `_`, strips leading/trailing dots and spaces, collapses runs of spaces, falls back to `attachment`, and truncates to 120 characters;
+- stored attachment metadata checks (identifiers, safe filename shape, size, version, state) and scan-result / retrieval state rules (`applyAttachmentScanResult`, `requireAttachmentRetrievable`).
+
+The TypeScript source throws on the first violation, so the port reports at most one error, using the TypeScript message text (or the V8 `TypeError` text for malformed shapes).
+
+Input is a JSON request envelope with an `operation` member: `normalize` (`policy` + `input`), `policy` (`policy`), `attachment` (`attachment`), `scan` (`attachment`, `scanResultRef`, `outcome`, `at`), or `retrieve` (`attachment`). The full TypeScript function names are accepted as aliases.
+
+Features:
+
+- `--json` deterministic JSON output (`valid`, `operation`, `safe_filename`, `normalized`, `result`, `error_code`, `errors`, `error_count`) and human-readable default output; reads a file or stdin.
+- 310 committed synthetic fixtures (including the `POLICY` and attachment records of the source unit tests): the full set is stored in `sx-attachment-metadata/fixtures/corpus.json`, and 27 representative fixtures (all 13 `tests/unit/attachment.test.ts` cases, filename sanitization edges, malformed JSON, and unknown-operation requests) are also kept as individual files under `sx-attachment-metadata/fixtures/`.
+- Differential test suite (`sx-attachment-metadata/tests/diff_test.py`) comparing the compiled Blood binary against `sx-attachment-metadata/tests/reference_validator.py` across 383 cases (310 corpus fixtures + generated edge/malformed/missing-file/stdin cases + replays of all 13 cases of `tests/unit/attachment.test.ts`), asserting `0` mismatches on exit code and byte-identical JSON output.
+- Exit code `0` means valid, `1` means invalid, and `2` means unreadable input, malformed JSON, or a usage error.
+- Known boundary: the Blood JSON parser decodes unpaired surrogate escapes as U+FFFD, whereas JavaScript keeps the lone surrogate; such inputs can differ from the TypeScript source only in the echoed `originalDisplayFilename`.
+
 ### bloodpdf-demo
 
 Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md` and `bloodpdf-demo/README.md`):
@@ -109,8 +132,8 @@ Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sa
 
 ## Requirements
 
-- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, and `dc-export-validator`
-- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, and `dc-export-validator/tests/diff_test.py`
+- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, `dc-export-validator`, and `sx-attachment-metadata`
+- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, `dc-export-validator/tests/diff_test.py`, and `sx-attachment-metadata/tests/diff_test.py`
 - Node.js 20 or newer for `bloodpdf-demo`
 
 ## Build and test
@@ -136,6 +159,11 @@ blood check && blood test && blood build
 ./dc_export_validator --json fixtures/valid-synthetic-export.json
 python3 tests/diff_test.py
 
+cd ../sx-attachment-metadata
+blood check && blood test && blood build
+./sx_attachment_metadata --json fixtures/src01-normalizes-bounded-declared-metadata.json
+python3 tests/diff_test.py
+
 cd ../bloodpdf-demo
 npm ci
 node validate-evidence-pack.mjs
@@ -146,7 +174,7 @@ node shadow-compare.mjs
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all four Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, and 133-case `dc-export-validator` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
+`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all five Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, 133-case `dc-export-validator`, and 383-case `sx-attachment-metadata` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
 
 ## License
 
