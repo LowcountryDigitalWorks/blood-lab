@@ -1,0 +1,36 @@
+name: Restore bundled fonts
+
+on:
+  push:
+    paths:
+      - ".github/workflows/restore-fonts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Decode and verify fonts
+        run: |
+          set -euo pipefail
+          base64 -d bloodpdf-demo/fonts/DejaVuSans.ttf.b64 > bloodpdf-demo/fonts/DejaVuSans.ttf
+          base64 -d bloodpdf-demo/fonts/DejaVuSans-Bold.ttf.b64 > bloodpdf-demo/fonts/DejaVuSans-Bold.ttf
+          echo "57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e  bloodpdf-demo/fonts/DejaVuSans.ttf" | sha256sum -c -
+          echo "a4c5bc453ca281d90ea079e596da7ae0dfeb5777497c29ec254e76d97ff6f890  bloodpdf-demo/fonts/DejaVuSans-Bold.ttf" | sha256sum -c -
+          rm -f bloodpdf-demo/fonts/DejaVuSans.ttf.b64 bloodpdf-demo/fonts/DejaVuSans-Bold.ttf.b64 .github/workflows/restore-fonts.yml
+
+      - name: Commit restored fonts
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add bundled DejaVu Sans fonts and remove staging files"
+          git push origin HEAD:main
