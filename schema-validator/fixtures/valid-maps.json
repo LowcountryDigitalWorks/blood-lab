@@ -1,0 +1,55 @@
+{
+  "schema_version": "ldw.lab-record.v1",
+  "domain": "maps",
+  "provider": "atlas",
+  "provider_record_id": "synth-maps-001",
+  "ldw_id": "ldw_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "created_at": "2026-10-01T12:00:00Z",
+  "observed_at": "2026-10-01T12:05:00Z",
+  "source_ref": "synthetic://modernization-stack-lab/maps/source-001",
+  "provenance": {
+    "method": "MOCK_FIXTURE",
+    "fixture_id": "atlas-map-001",
+    "adapter_revision": "lab-001.v1"
+  },
+  "freshness": {
+    "state": "FIXTURE",
+    "as_of": "2026-10-01T12:05:00Z"
+  },
+  "raw_ref": "fixture://modernization-stack-lab/maps/raw-001",
+  "normalized_state": "REFERENCE_ONLY",
+  "status": "NORMALIZED",
+  "failure": {
+    "code": "NONE",
+    "reason": ""
+  },
+  "idempotency_key": "replay_fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+  "human_review_required": true,
+  "data_classification": "SYNTHETIC",
+  "execute": false,
+  "data": {
+    "map_id": "map-synth-001",
+    "provider_map_id": "atlas-synth-001",
+    "revision": "rev-001",
+    "topics": [
+      {
+        "id": "t-root",
+        "title": "Synthetic Stack"
+      },
+      {
+        "id": "t-child",
+        "title": "Shadow Validator"
+      }
+    ],
+    "relationships": [
+      {
+        "from": "t-root",
+        "to": "t-child",
+        "kind": "PARENT"
+      }
+    ],
+    "source": "synthetic://atlas/map-001",
+    "export_format": "JSON",
+    "readback_ref": "fixture://atlas/readback-001"
+  }
+}

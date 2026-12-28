@@ -1,0 +1,66 @@
+{
+  "schema_version": "ldw.lab-record.v1",
+  "domain": "ingest",
+  "provider": "oss-ingest",
+  "provider_record_id": "synth-ingest-001",
+  "ldw_id": "ldw_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "created_at": "2026-10-01T12:00:00Z",
+  "observed_at": "2026-10-01T12:05:00Z",
+  "source_ref": "synthetic://modernization-stack-lab/ingest/source-001",
+  "provenance": {
+    "method": "MOCK_FIXTURE",
+    "fixture_id": "oss-ingest-001",
+    "adapter_revision": "lab-001.v1"
+  },
+  "freshness": {
+    "state": "FIXTURE",
+    "as_of": "2026-10-01T12:05:00Z"
+  },
+  "raw_ref": "fixture://modernization-stack-lab/ingest/raw-001",
+  "normalized_state": "REFERENCE_ONLY",
+  "status": "NORMALIZED",
+  "failure": {
+    "code": "NONE",
+    "reason": ""
+  },
+  "idempotency_key": "replay_fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+  "human_review_required": true,
+  "data_classification": "SYNTHETIC",
+  "execute": false,
+  "data": {
+    "input_ref": "fixture://oss-ingest/synthetic-doc-001",
+    "media_class": "DOCUMENT",
+    "extraction_adapter": "synthetic-ocr-v1",
+    "fields": [
+      {
+        "name": "doc_title",
+        "value": "Harbor Synthetic Pack",
+        "confidence": 0.94,
+        "source_location": "page:1:line:1"
+      }
+    ],
+    "tables": [
+      {
+        "name": "metrics",
+        "columns": [
+          "metric",
+          "value"
+        ],
+        "rows": [
+          [
+            "latency_ms",
+            "12"
+          ],
+          [
+            "errors",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "confidence": 0.92,
+    "provenance": "synthetic-oss-ingest-fixture",
+    "validation_required": true,
+    "destination_candidate": "HUMAN_REVIEW"
+  }
+}
