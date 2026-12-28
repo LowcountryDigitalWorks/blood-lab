@@ -1,0 +1,184 @@
+namespace ledger_validator
+
+/// Outcome of validating one ledger document.
+pub struct Report {
+    pub total: u64,
+    pub statuses: Map<str, u64>,
+    pub dup_ids: Vec<str>,
+    pub dup_urls: Vec<str>,
+    pub problems: Vec<str>,
+}
+
+/// Returns the non-empty string value of a key (or its alternate key), else none.
+fn field_str(item: std.json.Cursor, key: str, alt: str) -> Option<str> fails { std.json.Bad } {
+    let found: Option<str> = .None
+    if item.get_field(key)? is .Some(c) {
+        if c.kind()? == .Str {
+            found = .Some(c.as_str()?)
+        }
+    }
+    if found is .None && !alt.is_empty() {
+        if item.get_field(alt)? is .Some(c) {
+            if c.kind()? == .Str {
+                found = .Some(c.as_str()?)
+            }
+        }
+    }
+    if found is .Some(s) {
+        if s.trim().is_empty() {
+            .None
+        } else {
+            .Some(s)
+        }
+    } else {
+        .None
+    }
+}
+
+/// Counts one more occurrence of a key; records it in dups on its second sighting.
+fn tally(mut seen: Map<str, u64>, mut dups: Vec<str>, key: str) {
+    let n = seen.get_cloned(key) ?? 0
+    seen.insert(key.clone(), n + 1)
+    if n == 1 {
+        dups.push(key.clone())
+    }
+}
+
+/// Validates a ledger JSON document: required fields, duplicate ids, duplicate urls.
+pub fn validate(text: str) -> Report fails { std.json.Bad } {
+    let rep = Report { total: 0, statuses: Map.new(), dup_ids: [], dup_urls: [], problems: [] }
+    let root = std.json.Cursor.new(std.bytes.of_str(text))
+    let items = if root.kind()? == .Array {
+        root
+    } else if root.kind()? == .Object {
+        if root.get_field("items")? is .Some(c) {
+            c
+        } else {
+            rep.problems.push("root object has no \"items\" array")
+            return rep
+        }
+    } else {
+        rep.problems.push("root is neither an object nor an array")
+        return rep
+    }
+    if items.kind()? != .Array {
+        rep.problems.push("\"items\" is not an array")
+        return rep
+    }
+    let ids: Map<str, u64> = Map.new()
+    let urls: Map<str, u64> = Map.new()
+    let it = items
+    let idx: u64 = 0
+    while it.next_elem()? is .Some(item) {
+        let label = "item #$idx"
+        if item.kind()? != .Object {
+            rep.problems.push("$label is not an object")
+            idx += 1
+            continue
+        }
+        rep.total += 1
+        let id = field_str(item, "id", "")?
+        if id is .Some(v) {
+            tally(mut ids, mut rep.dup_ids, v)
+        } else {
+            rep.problems.push("$label missing required field \"id\"")
+        }
+        if field_str(item, "name", "title")? is .None {
+            rep.problems.push("$label missing required field \"name\"/\"title\"")
+        }
+        if field_str(item, "status", "")? is .Some(st) {
+            let n = rep.statuses.get_cloned(st) ?? 0
+            rep.statuses.insert(st, n + 1)
+        } else {
+            rep.problems.push("$label missing required field \"status\"")
+        }
+        if field_str(item, "url", "bucket")? is .Some(u) {
+            tally(mut urls, mut rep.dup_urls, u.trim().lower())
+        } else {
+            rep.problems.push("$label missing required field \"url\"/\"bucket\"")
+        }
+        idx += 1
+    }
+    rep
+}
+
+/// True when the report has no problems and no duplicates.
+pub fn is_valid(r: Report) -> bool {
+    r.problems.is_empty() && r.dup_ids.is_empty() && r.dup_urls.is_empty()
+}
+
+/// Renders the concise summary.
+pub fn summary(r: Report, source: str) -> str {
+    let out = "ledger-validator: $source\n"
+    out.push("items: ${r.total}\n")
+    out.push("status:")
+    for k in r.statuses.keys() {
+        out.push(" $k=${r.statuses.get_cloned(k) ?? 0}")
+    }
+    out.push("\n")
+    out.push("duplicate_ids: ${r.dup_ids.len()}")
+    for d in r.dup_ids {
+        out.push(" [$d]")
+    }
+    out.push("\nduplicate_urls: ${r.dup_urls.len()}")
+    for d in r.dup_urls {
+        out.push(" [$d]")
+    }
+    out.push("\nproblems: ${r.problems.len()}\n")
+    for p in r.problems {
+        out.push("  - $p\n")
+    }
+    out.push(if is_valid(r) { "result: VALID\n" } else { "result: INVALID\n" })
+    out
+}
+
+/// Usage: ledger-validator [FILE|-]  (reads stdin when FILE is omitted or "-").
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let from_stdin = args.is_empty() || args[0] == "-"
+        let source = if from_stdin { "<stdin>" } else { args[0] }
+        let text = try {
+            if from_stdin {
+                std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            } else {
+                std.sys.Fs.read_text(args[0])?
+            }
+        } catch {
+            e => {
+                std.sys.Stdio.eprintln("ledger-validator: cannot read $source")
+                return 2
+            },
+        }
+        let rep = try {
+            validate(text)?
+        } catch {
+            e => {
+                std.sys.Stdio.eprintln("ledger-validator: invalid JSON in $source")
+                return 2
+            },
+        }
+        try {
+            std.sys.Stdio.write_out(summary(rep, source))?
+        } catch {
+            _ => {
+                return 2
+            },
+        }
+        if is_valid(rep) { 0 } else { 1 }
+    }
+}
+
+test "valid ledger passes" {
+    let r = validate("{\"items\":[{\"id\":\"a\",\"name\":\"A\",\"status\":\"queued\",\"url\":\"https://x/a\"},{\"id\":\"b\",\"title\":\"B\",\"status\":\"skip\",\"bucket\":\"gap\"}]}")?
+    assert r.total == 2
+    assert is_valid(r)
+}
+
+test "duplicates and missing fields fail" {
+    let r = validate("[{\"id\":\"a\",\"name\":\"A\",\"status\":\"queued\",\"url\":\"https://x/a\"},{\"id\":\"a\",\"status\":\"queued\",\"url\":\"https://X/a\"}]")?
+    assert r.dup_ids.len() == 1
+    assert r.dup_urls.len() == 1
+    assert r.problems.len() == 1
+    assert !is_valid(r)
+}

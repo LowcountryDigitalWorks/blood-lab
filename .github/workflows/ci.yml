@@ -1,0 +1,58 @@
+name: Blood CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blood:
+    name: blood check and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Blood v0.0.25
+        run: |
+          set -euo pipefail
+          archive="blood-0.0.25-linux-x86_64.tar.gz"
+          expected="0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$archive" \
+            "https://github.com/anomalyco/blood/releases/download/v0.0.25/$archive"
+          echo "$expected  $archive" | sha256sum -c -
+          mkdir -p "$HOME/.blood-ci"
+          tar -xzf "$archive" -C "$HOME/.blood-ci"
+          blood_bin="$(find "$HOME/.blood-ci" -type f -name blood | head -n 1)"
+          test -n "$blood_bin"
+          chmod +x "$blood_bin"
+          echo "$(dirname "$blood_bin")" >> "$GITHUB_PATH"
+          "$blood_bin" --version
+
+      - name: ledger-validator
+        working-directory: ledger-validator
+        run: |
+          set -euo pipefail
+          blood check
+          blood test
+          blood build
+          ./ledger_validator fixtures/valid-ledger.json
+          set +e
+          ./ledger_validator fixtures/invalid-ledger.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+
+      - name: receipt-redactor
+        working-directory: receipt-redactor
+        run: |
+          set -euo pipefail
+          blood check
+          blood test

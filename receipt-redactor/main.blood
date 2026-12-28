@@ -1,0 +1,213 @@
+namespace receipt_redactor
+
+fn is_alnum(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
+fn is_word(b: u8) -> bool {
+    is_alnum(b) || b == 95
+}
+
+/// Characters allowed inside a token / key value.
+fn is_tok(b: u8) -> bool {
+    is_alnum(b) || b == 45 || b == 95 || b == 46 || b == 43 || b == 47 || b == 61
+}
+
+fn lower_byte(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+/// True if the lowercase ASCII `lit` occurs in s at i, not preceded by a word char.
+fn lit_at(s: str, i: u64, lit: str) -> bool {
+    if i + lit.len() > s.len() {
+        return false
+    }
+    if i > 0 && is_word(s.byte(i - 1)) {
+        return false
+    }
+    for k in 0..lit.len() {
+        if lower_byte(s.byte(i + k)) != lit.byte(k) {
+            return false
+        }
+    }
+    true
+}
+
+/// Length of the run of token characters starting at i.
+fn tok_run(s: str, i: u64) -> u64 {
+    s.skip_bytes(i) { b => is_tok(b) } - i
+}
+
+fn skip_spaces(s: str, i: u64) -> u64 {
+    s.skip_bytes(i) { b => b == 32 || b == 9 }
+}
+
+fn is_digit(b: u8) -> bool {
+    b >= 48 && b <= 57
+}
+
+/// If a dotted IPv4 starts at i, returns (end, is_private); end 0 means no match.
+fn ipv4_at(s: str, i: u64) -> (u64, bool) {
+    if i > 0 && (is_digit(s.byte(i - 1)) || s.byte(i - 1) == 46) {
+        return (0, false)
+    }
+    let pos = i
+    let octets: Vec<u64> = []
+    for part in 0..4 {
+        let start = pos
+        pos = s.skip_bytes(pos) { b => is_digit(b) }
+        let n = pos - start
+        if n == 0 || n > 3 {
+            return (0, false)
+        }
+        let v = std.text.parse_u64(s[start..pos]) ?? 256
+        if v > 255 {
+            return (0, false)
+        }
+        octets.push(v)
+        if part < 3 {
+            if pos >= s.len() || s.byte(pos) != 46 {
+                return (0, false)
+            }
+            pos += 1
+        }
+    }
+    if pos < s.len() && (is_digit(s.byte(pos)) || (s.byte(pos) == 46 && pos + 1 < s.len() && is_digit(s.byte(pos + 1)))) {
+        return (0, false)
+    }
+    let a = octets[0]
+    let b = octets[1]
+    let private = a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || (a == 100 && b >= 64 && b <= 127) || (a == 169 && b == 254)
+    (pos, private)
+}
+
+/// Assignment keys whose 32+ char values are treated as secrets.
+fn key_at(s: str, i: u64) -> u64 {
+    let keys = ["api_key", "apikey", "api-key", "secret", "token", "password", "passwd", "auth"]
+    for k in keys {
+        if lit_at(s, i, k) {
+            let p = i + k.len()
+            if p < s.len() && (s.byte(p) == 34 || s.byte(p) == 39) {
+                p += 1
+            }
+            p = skip_spaces(s, p)
+            if p < s.len() && (s.byte(p) == 61 || s.byte(p) == 58) {
+                p += 1
+                p = skip_spaces(s, p)
+                if p < s.len() && (s.byte(p) == 34 || s.byte(p) == 39) {
+                    p += 1
+                }
+                return p
+            }
+        }
+    }
+    0
+}
+
+/// Redacts common secret patterns; returns (scrubbed text, redaction count).
+pub fn redact(s: str) -> (str, u64) {
+    let out = std.bytes.Bytes.new()
+    let count: u64 = 0
+    let i: u64 = 0
+    let n = s.len()
+    while i < n {
+        let b = s.byte(i)
+        let hit_start = 0
+        let hit_end = 0
+        // Bearer <token>
+        if lit_at(s, i, "bearer") {
+            let p = skip_spaces(s, i + 6)
+            if p > i + 6 {
+                let run = tok_run(s, p)
+                if run >= 8 {
+                    hit_start = p
+                    hit_end = p + run
+                }
+            }
+        }
+        // Known token prefixes
+        if hit_end == 0 {
+            let prefixes = ["github_pat_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "sk_live_", "sk_test_", "sk-", "tskey-"]
+            for pre in prefixes {
+                if hit_end == 0 && lit_at(s, i, pre) {
+                    let run = tok_run(s, i + pre.len())
+                    if run >= 8 {
+                        hit_start = i
+                        hit_end = i + pre.len() + run
+                    }
+                }
+            }
+        }
+        // KEY=<32+ chars>
+        if hit_end == 0 && (is_alnum(b)) {
+            let v = key_at(s, i)
+            if v > 0 {
+                let run = tok_run(s, v)
+                if run >= 32 {
+                    hit_start = v
+                    hit_end = v + run
+                }
+            }
+        }
+        // Private / CGNAT / loopback IPv4
+        if hit_end == 0 && is_digit(b) {
+            let (end, private) = ipv4_at(s, i)
+            if end > 0 && private {
+                hit_start = i
+                hit_end = end
+            }
+        }
+        if hit_end > 0 {
+            out.push_str(s[i..hit_start])
+            out.push_str("[REDACTED]")
+            count += 1
+            i = hit_end
+        } else {
+            out.push_byte(b)
+            i += 1
+        }
+    }
+    (out.to_str() ?? "", count)
+}
+
+/// Usage: receipt-redactor [FILE|-]  (stdin when omitted). Scrubbed text to stdout; count to stderr.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let from_stdin = args.is_empty() || args[0] == "-"
+        let text = try {
+            if from_stdin {
+                std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            } else {
+                std.sys.Fs.read_text(args[0])?
+            }
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("receipt-redactor: cannot read input")
+                return 2
+            },
+        }
+        let (scrubbed, count) = redact(text)
+        try {
+            std.sys.Stdio.write_out(scrubbed)?
+        } catch {
+            _ => {
+                return 2
+            },
+        }
+        std.sys.Stdio.eprintln("receipt-redactor: ${count} redaction(s)")
+        0
+    }
+}
+
+test "redacts bearer and prefixed tokens" {
+    let (o, c) = redact("Authorization: Bearer abcDEF123456xyz and ghp_FAKEFAKEFAKE1234567890 done")
+    assert o == "Authorization: Bearer [REDACTED] and [REDACTED] done"
+    assert c == 2
+}
+
+test "keeps ordinary text and public IPs" {
+    let (o, c) = redact("SampleApp v0.2.1 ok on 8.8.8.8 and 172.15.0.1; task-list, risk-free")
+    assert o == "SampleApp v0.2.1 ok on 8.8.8.8 and 172.15.0.1; task-list, risk-free"
+    assert c == 0
+}

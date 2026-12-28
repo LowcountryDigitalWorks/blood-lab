@@ -1,0 +1,5 @@
+Package {
+    name: "ledger_validator"
+    version: "0.1.0"
+    entry: "ledger_validator.main"
+}

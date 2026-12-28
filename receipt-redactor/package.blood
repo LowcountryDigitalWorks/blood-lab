@@ -1,0 +1,5 @@
+Package {
+    name: "receipt_redactor"
+    version: "0.1.0"
+    entry: "receipt_redactor.main"
+}

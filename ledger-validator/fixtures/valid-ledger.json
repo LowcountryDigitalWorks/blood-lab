@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "items": [
+    {
+      "id": "sample-alpha",
+      "name": "Sample Alpha",
+      "url": "https://example.invalid/alpha",
+      "status": "queued"
+    },
+    {
+      "id": "sample-beta",
+      "title": "Sample Beta",
+      "bucket": "reference",
+      "status": "review"
+    },
+    {
+      "id": "sample-gamma",
+      "name": "Sample Gamma",
+      "url": "https://example.invalid/gamma",
+      "status": "done"
+    }
+  ]
+}

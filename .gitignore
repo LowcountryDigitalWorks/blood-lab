@@ -1,0 +1,26 @@
+# Blood toolchain and caches
+.blood/
+
+# Dependencies
+node_modules/
+
+# Compiled binaries and stripped builds
+*.stripped
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+ledger-validator/ledger-validator
+ledger-validator/ledger_validator
+receipt-redactor/receipt-redactor
+receipt-redactor/receipt_redactor
+
+# Build artifacts
+dist/
+build/
+out/
+*.pdf
+bloodpdf-demo/preview-*.png

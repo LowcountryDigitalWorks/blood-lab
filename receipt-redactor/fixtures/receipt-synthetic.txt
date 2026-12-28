@@ -1,0 +1,15 @@
+SampleOps receipt 2026-12-28 (SYNTHETIC TEST FIXTURE - all values fake)
+job: sample-job-v0.2.1-smoke   status: ok   duration: 1.42s
+request: GET https://example.invalid/api/health from 192.168.50.23 via tailnet 100.101.102.103
+Authorization: Bearer fakeBearer.Token-0123456789abcdef
+x-github: ghp_FAKE0000fake1111FAKE2222fake3333
+fine-grained: github_pat_FAKE0000000000000000_fakefakefakefake1234
+openai: sk-FAKEfake0123456789FAKEfake
+stripe: sk_live_FAKEFAKEFAKEFAKE0000 and sk_test_FAKEFAKEFAKE1111
+tailscale: tskey-auth-FAKEFAKEFAKE-0123456789abcdef
+API_KEY=0123456789abcdef0123456789abcdef01234567
+SECRET: "ZmFrZUJhc2U2NFNlY3JldFZhbHVlMDEyMzQ1Njc4OQ=="
+{"token": "fake_token_value_0123456789_fake_token_value"}
+short: TOKEN=abc123 (under 32 chars, left as-is)
+public dns 8.8.8.8 and version 1.2.3.4 and 172.15.9.9 stay visible
+notes: normal text, punctuation! SampleApp receipt intact - task-list ok.

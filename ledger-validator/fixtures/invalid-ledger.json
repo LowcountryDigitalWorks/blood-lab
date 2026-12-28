@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "items": [
+    {
+      "id": "sample-alpha",
+      "name": "Sample Alpha",
+      "url": "https://example.invalid/alpha",
+      "status": "queued"
+    },
+    {
+      "id": "sample-alpha",
+      "name": "Sample Alpha Duplicate",
+      "url": "https://example.invalid/ALPHA",
+      "status": "queued"
+    },
+    {
+      "id": "sample-missing-name",
+      "url": "https://example.invalid/missing-name",
+      "status": "queued"
+    },
+    {
+      "name": "Missing Id",
+      "url": "https://example.invalid/missing-id",
+      "status": "queued"
+    },
+    {
+      "id": "sample-missing-status",
+      "name": "Missing Status",
+      "url": "https://example.invalid/missing-status"
+    }
+  ]
+}
