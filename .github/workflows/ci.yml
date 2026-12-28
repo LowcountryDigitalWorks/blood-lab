@@ -68,6 +68,27 @@ jobs:
           grep -q "0 redaction(s)" /tmp/neg_err.txt
           diff -u fixtures/negative-corpus.txt /tmp/neg_out.txt
 
+      - name: schema-validator (check, test, build, differential)
+        working-directory: schema-validator
+        run: |
+          set -euo pipefail
+          blood check
+          blood test
+          blood build
+          ./schema_validator fixtures/valid-discovery.json
+          ./schema_validator --json fixtures/valid-discovery.json
+          set +e
+          ./schema_validator fixtures/invalid-contract.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          set +e
+          ./schema_validator fixtures/malformed.json
+          bad_status=$?
+          set -e
+          test "$bad_status" -eq 2
+          python3 tests/diff_test.py
+
       - name: bloodpdf-demo (SHA-256 determinism verification)
         working-directory: bloodpdf-demo
         run: |

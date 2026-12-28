@@ -48,6 +48,27 @@ Synthetic fixtures:
 - `receipt-redactor/fixtures/receipt-synthetic.txt` (positive fixture; all values fake)
 - `receipt-redactor/fixtures/negative-corpus.txt` (benign corpus; asserts `0` false-positive redactions)
 
+### schema-validator (v0.1 — Phase 2 shadow differential port)
+
+Non-production shadow differential port of [LowcountryDigitalWorks/modernization-stack-lab](https://github.com/LowcountryDigitalWorks/modernization-stack-lab)'s JSON Schema 2020-12 synthetic contracts and `src/validate.ts` timestamp checks.
+
+Covered contracts (all 6 domains + common envelope):
+
+- `urn:ldw:lab:common:v1` (18 shared envelope fields, `additionalProperties: false`, `ldw_`/`replay_` 64-hex IDs, `synthetic://`/`fixture://` URI refs, `execute=false`, `human_review_required=true`, `data_classification="SYNTHETIC"`)
+- `urn:ldw:lab:discovery:v1` (`google-forms`, `tally`, `dashform`)
+- `urn:ldw:lab:ingest:v1` (`oss-ingest`)
+- `urn:ldw:lab:evidence:v1` (`sellseo-reference`, `wqt`, `gas`)
+- `urn:ldw:lab:watch:v1` (`follow-it`)
+- `urn:ldw:lab:docs:v1` (`plutusdoc`, `suitedash`)
+- `urn:ldw:lab:maps:v1` (`atlas`)
+- Calendar-valid UTC ISO-8601 timestamps (`YYYY-MM-DDTHH:MM:SSZ`) and coherence checks (`observed_at >= created_at`, `freshness.as_of == observed_at`).
+
+Features:
+
+- `--json` deterministic JSON output (`valid`, `schema`, `error_count`, `errors`) and human-readable default output.
+- Differential test suite (`schema-validator/tests/diff_test.py`) comparing the compiled Blood binary against `schema-validator/tests/reference_validator.py` across 23 synthetic fixtures (valid, invalid, edge-case, and malformed; asserts `0` mismatches on exit code and byte-identical JSON output).
+- Exit code `0` means valid, `1` means invalid (schema violations), and `2` means unreadable or malformed JSON.
+
 ### bloodpdf-demo
 
 Deterministic HTML-to-PDF prototype using the `bloodpdf` WebAssembly package and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md`):
@@ -58,8 +79,8 @@ Deterministic HTML-to-PDF prototype using the `bloodpdf` WebAssembly package and
 
 ## Requirements
 
-- Blood `0.0.25` for `ledger-validator` and `receipt-redactor`
-- Python 3 for `ledger-validator/tests/diff_test.py`
+- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, and `schema-validator`
+- Python 3 for `ledger-validator/tests/diff_test.py` and `schema-validator/tests/diff_test.py`
 - Node.js 20 or newer for `bloodpdf-demo`
 
 ## Build and test
@@ -75,6 +96,11 @@ blood check && blood test && blood build
 ./receipt_redactor fixtures/receipt-synthetic.txt
 ./receipt_redactor fixtures/negative-corpus.txt
 
+cd ../schema-validator
+blood check && blood test && blood build
+./schema_validator --json fixtures/valid-discovery.json
+python3 tests/diff_test.py
+
 cd ../bloodpdf-demo
 npm ci
 node render-evidence-pack.mjs
@@ -83,7 +109,7 @@ node verify-determinism.mjs
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for both Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator` differential suite, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`.
+`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all three Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator` and 23-case `schema-validator` differential suites, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`.
 
 ## License
 

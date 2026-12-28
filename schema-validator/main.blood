@@ -1,0 +1,1067 @@
+namespace schema_validator
+
+/// Outcome of validating one modernization-stack-lab synthetic contract record.
+/// Non-production shadow differential port of LowcountryDigitalWorks/modernization-stack-lab
+/// JSON Schema 2020-12 contracts (common + discovery, ingest, evidence, watch, docs, maps)
+/// plus src/validate.ts calendar/coherence timestamp rules.
+pub struct Report {
+    pub schema: Option<str>,
+    pub errors: Vec<str>,
+}
+
+fn is_lower_hex(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 97 && b <= 102)
+}
+
+fn is_digit(b: u8) -> bool {
+    b >= 48 && b <= 57
+}
+
+fn is_ref_char(b: u8) -> bool {
+    (b >= 97 && b <= 122)
+        || (b >= 48 && b <= 57)
+        || b == 47
+        || b == 95
+        || b == 58
+        || b == 46
+        || b == 45
+}
+
+fn is_slug_char(b: u8) -> bool {
+    (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45
+}
+
+fn starts_with_bytes(s: str, prefix: str) -> bool {
+    if s.len() < prefix.len() {
+        return false
+    }
+    for i in 0..prefix.len() {
+        if s.byte(i) != prefix.byte(i) {
+            return false
+        }
+    }
+    true
+}
+
+fn ends_with_bytes(s: str, suffix: str) -> bool {
+    if s.len() < suffix.len() {
+        return false
+    }
+    let off = s.len() - suffix.len()
+    for i in 0..suffix.len() {
+        if s.byte(off + i) != suffix.byte(i) {
+            return false
+        }
+    }
+    true
+}
+
+fn is_prefixed_hex64(s: str, prefix: str) -> bool {
+    if s.len() != prefix.len() + 64 {
+        return false
+    }
+    if !starts_with_bytes(s, prefix) {
+        return false
+    }
+    for i in prefix.len()..s.len() {
+        if !is_lower_hex(s.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+fn is_synthetic_ref(s: str) -> bool {
+    if s.len() < 1 || s.len() > 1200 {
+        return false
+    }
+    let start: u64 = if starts_with_bytes(s, "synthetic://") {
+        12
+    } else if starts_with_bytes(s, "fixture://") {
+        10
+    } else {
+        return false
+    }
+    if s.len() <= start {
+        return false
+    }
+    for i in start..s.len() {
+        if !is_ref_char(s.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+fn is_synthetic_email(s: str) -> bool {
+    let prefix = "synthetic-"
+    let suffix = "@example.invalid"
+    if s.len() <= prefix.len() + suffix.len() {
+        return false
+    }
+    if !starts_with_bytes(s, prefix) || !ends_with_bytes(s, suffix) {
+        return false
+    }
+    let end = s.len() - suffix.len()
+    for i in prefix.len()..end {
+        if !is_slug_char(s.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+fn parse_u64_digits(s: str, start: u64, count: u64) -> Option<u64> {
+    let val: u64 = 0
+    for i in 0..count {
+        let b = s.byte(start + i)
+        if !is_digit(b) {
+            return .None
+        }
+        val = val * 10 + (b - 48).to_u64()
+    }
+    .Some(val)
+}
+
+fn is_leap_year(year: u64) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+}
+
+fn days_in_month(year: u64, month: u64) -> u64 {
+    if month == 1 || month == 3 || month == 5 || month == 7 || month == 8 || month == 10 || month == 12 {
+        31
+    } else if month == 4 || month == 6 || month == 9 || month == 11 {
+        30
+    } else if month == 2 {
+        if is_leap_year(year) { 29 } else { 28 }
+    } else {
+        0
+    }
+}
+
+/// Validates YYYY-MM-DDTHH:MM:SSZ syntax and real Gregorian calendar bounds.
+pub fn is_valid_utc_timestamp(s: str) -> bool {
+    if s.len() != 20 {
+        return false
+    }
+    if s.byte(4) != 45 || s.byte(7) != 45 || s.byte(10) != 84 || s.byte(13) != 58 || s.byte(16) != 58 || s.byte(19) != 90 {
+        return false
+    }
+    let year = if parse_u64_digits(s, 0, 4) is .Some(v) { v } else { return false }
+    let month = if parse_u64_digits(s, 5, 2) is .Some(v) { v } else { return false }
+    let day = if parse_u64_digits(s, 8, 2) is .Some(v) { v } else { return false }
+    let hour = if parse_u64_digits(s, 11, 2) is .Some(v) { v } else { return false }
+    let minute = if parse_u64_digits(s, 14, 2) is .Some(v) { v } else { return false }
+    let second = if parse_u64_digits(s, 17, 2) is .Some(v) { v } else { return false }
+    if year < 1 || month < 1 || month > 12 {
+        return false
+    }
+    let max_day = days_in_month(year, month)
+    if day < 1 || day > max_day {
+        return false
+    }
+    if hour > 23 || minute > 59 || second > 59 {
+        return false
+    }
+    true
+}
+
+fn str_in_list(val: str, allowed: [str]) -> bool {
+    for item in allowed {
+        if val == item {
+            return true
+        }
+    }
+    false
+}
+
+fn check_no_extra_fields(obj: std.json.DocNode, prefix: str, allowed: [str], mut errs: Vec<str>) {
+    let it = obj.fields()
+    while it.next(obj) is .Some(f) {
+        let k = f.key_str()
+        if !str_in_list(k, allowed) {
+            if prefix.is_empty() {
+                errs.push("unexpected field: $k")
+            } else {
+                errs.push("unexpected field: $prefix.$k")
+            }
+        }
+    }
+}
+
+fn full_path(prefix: str, key: str) -> str {
+    if prefix.is_empty() {
+        key.clone()
+    } else {
+        "$prefix.$key"
+    }
+}
+
+fn check_const_str(obj: std.json.DocNode, prefix: str, key: str, expected: str, mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.as_str() is .Some(s) {
+            if s != expected {
+                errs.push("$p must equal \"$expected\"")
+            }
+        } else {
+            errs.push("$p must be a string")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn check_const_bool(obj: std.json.DocNode, prefix: str, key: str, expected: bool, mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    let exp_s = if expected { "true" } else { "false" }
+    if obj.get(key) is .Some(v) {
+        if v.as_bool() is .Some(b) {
+            if b != expected {
+                errs.push("$p must equal $exp_s")
+            }
+        } else {
+            errs.push("$p must be a boolean")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn check_bool(obj: std.json.DocNode, prefix: str, key: str, mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if !v.is_bool() {
+            errs.push("$p must be a boolean")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn check_str_bounds(obj: std.json.DocNode, prefix: str, key: str, min_len: u64, max_len: u64, mut errs: Vec<str>) -> Option<str> {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.as_str() is .Some(s) {
+            if s.len() < min_len || s.len() > max_len {
+                errs.push("$p length must be between $min_len and $max_len")
+                .None
+            } else {
+                .Some(s)
+            }
+        } else {
+            errs.push("$p must be a string")
+            .None
+        }
+    } else {
+        errs.push("missing required field: $p")
+        .None
+    }
+}
+
+fn check_enum_str(obj: std.json.DocNode, prefix: str, key: str, allowed: [str], mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.as_str() is .Some(s) {
+            if !str_in_list(s, allowed) {
+                errs.push("$p has invalid enum value \"$s\"")
+            }
+        } else {
+            errs.push("$p must be a string")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn check_synthetic_ref(obj: std.json.DocNode, prefix: str, key: str, mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.as_str() is .Some(s) {
+            if !is_synthetic_ref(s) {
+                errs.push("$p must match synthetic/fixture URI pattern")
+            }
+        } else {
+            errs.push("$p must be a string")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn check_timestamp(obj: std.json.DocNode, prefix: str, key: str, mut errs: Vec<str>) -> Option<str> {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.as_str() is .Some(s) {
+            if !is_valid_utc_timestamp(s) {
+                errs.push("$p must be a valid UTC ISO-8601 timestamp")
+                .None
+            } else {
+                .Some(s)
+            }
+        } else {
+            errs.push("$p must be a string")
+            .None
+        }
+    } else {
+        errs.push("missing required field: $p")
+        .None
+    }
+}
+
+fn check_hex64(obj: std.json.DocNode, prefix: str, key: str, id_prefix: str, mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.as_str() is .Some(s) {
+            if !is_prefixed_hex64(s, id_prefix) {
+                errs.push("$p must match ${id_prefix}<64 lowercase hex>")
+            }
+        } else {
+            errs.push("$p must be a string")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn check_confidence(obj: std.json.DocNode, prefix: str, key: str, mut errs: Vec<str>) {
+    let p = full_path(prefix, key)
+    if obj.get(key) is .Some(v) {
+        if v.is_number() {
+            if v.as_f64() is .Some(n) {
+                if n < 0.0 || n > 1.0 {
+                    errs.push("$p must be between 0 and 1")
+                }
+            } else {
+                errs.push("$p must be a finite number")
+            }
+        } else {
+            errs.push("$p must be a number")
+        }
+    } else {
+        errs.push("missing required field: $p")
+    }
+}
+
+fn validate_discovery_data(data: std.json.DocNode, mut errs: Vec<str>) {
+    let allowed = [
+        "question",
+        "answer",
+        "answer_state",
+        "question_kind",
+        "follow_up_reason",
+        "answer_provenance",
+        "prohibited_data_guard",
+        "stopping_state",
+        "normalized_field",
+        "human_qualification_required",
+    ]
+    check_no_extra_fields(data, "data", allowed, mut errs)
+    let _ = check_str_bounds(data, "data", "question", 1, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "answer", 1, 1200, mut errs)
+    check_enum_str(data, "data", "answer_state", ["KNOWN", "UNKNOWN", "NOT_SURE"], mut errs)
+    check_enum_str(data, "data", "question_kind", ["FIXED", "ADAPTIVE_FOLLOW_UP"], mut errs)
+    let _ = check_str_bounds(data, "data", "follow_up_reason", 0, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "answer_provenance", 1, 1200, mut errs)
+    check_enum_str(data, "data", "prohibited_data_guard", ["PASS_SYNTHETIC"], mut errs)
+    check_enum_str(data, "data", "stopping_state", ["COMPLETE", "HUMAN_REVIEW", "INSUFFICIENT"], mut errs)
+    let _ = check_str_bounds(data, "data", "normalized_field", 1, 1200, mut errs)
+    check_const_bool(data, "data", "human_qualification_required", true, mut errs)
+}
+
+fn validate_ingest_data(data: std.json.DocNode, mut errs: Vec<str>) {
+    let allowed = [
+        "input_ref",
+        "media_class",
+        "extraction_adapter",
+        "fields",
+        "tables",
+        "confidence",
+        "provenance",
+        "validation_required",
+        "destination_candidate",
+    ]
+    check_no_extra_fields(data, "data", allowed, mut errs)
+    check_synthetic_ref(data, "data", "input_ref", mut errs)
+    check_enum_str(data, "data", "media_class", ["DOCUMENT", "EMAIL", "TABLE"], mut errs)
+    let _ = check_str_bounds(data, "data", "extraction_adapter", 1, 1200, mut errs)
+    if data.get("fields") is .Some(fields) {
+        if !fields.is_array() {
+            errs.push("data.fields must be an array")
+        } else {
+            if fields.len() > 30 {
+                errs.push("data.fields exceeds maxItems 30")
+            }
+            let it = fields.elems()
+            let idx: u64 = 0
+            while it.next(fields) is .Some(item) {
+                let p = "data.fields[$idx]"
+                if !item.is_object() {
+                    errs.push("$p must be an object")
+                } else {
+                    check_no_extra_fields(item, p, ["name", "value", "confidence", "source_location"], mut errs)
+                    let _ = check_str_bounds(item, p, "name", 1, 1200, mut errs)
+                    let _ = check_str_bounds(item, p, "value", 1, 1200, mut errs)
+                    check_confidence(item, p, "confidence", mut errs)
+                    let _ = check_str_bounds(item, p, "source_location", 1, 1200, mut errs)
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.fields")
+    }
+    if data.get("tables") is .Some(tables) {
+        if !tables.is_array() {
+            errs.push("data.tables must be an array")
+        } else {
+            if tables.len() > 30 {
+                errs.push("data.tables exceeds maxItems 30")
+            }
+            let it = tables.elems()
+            let idx: u64 = 0
+            while it.next(tables) is .Some(tbl) {
+                let p = "data.tables[$idx]"
+                if !tbl.is_object() {
+                    errs.push("$p must be an object")
+                } else {
+                    check_no_extra_fields(tbl, p, ["name", "columns", "rows"], mut errs)
+                    let _ = check_str_bounds(tbl, p, "name", 1, 1200, mut errs)
+                    if tbl.get("columns") is .Some(cols) {
+                        if !cols.is_array() {
+                            errs.push("$p.columns must be an array")
+                        } else {
+                            if cols.len() > 30 {
+                                errs.push("$p.columns exceeds maxItems 30")
+                            }
+                            let cit = cols.elems()
+                            let cidx: u64 = 0
+                            while cit.next(cols) is .Some(col) {
+                                if col.as_str() is .Some(cs) {
+                                    if cs.len() < 1 || cs.len() > 1200 {
+                                        errs.push("$p.columns[$cidx] length must be between 1 and 1200")
+                                    }
+                                } else {
+                                    errs.push("$p.columns[$cidx] must be a string")
+                                }
+                                cidx += 1
+                            }
+                        }
+                    } else {
+                        errs.push("missing required field: $p.columns")
+                    }
+                    if tbl.get("rows") is .Some(rows) {
+                        if !rows.is_array() {
+                            errs.push("$p.rows must be an array")
+                        } else {
+                            if rows.len() > 30 {
+                                errs.push("$p.rows exceeds maxItems 30")
+                            }
+                            let rit = rows.elems()
+                            let ridx: u64 = 0
+                            while rit.next(rows) is .Some(row) {
+                                if !row.is_array() {
+                                    errs.push("$p.rows[$ridx] must be an array")
+                                } else {
+                                    if row.len() > 30 {
+                                        errs.push("$p.rows[$ridx] exceeds maxItems 30")
+                                    }
+                                    let cell_it = row.elems()
+                                    let kidx: u64 = 0
+                                    while cell_it.next(row) is .Some(cell) {
+                                        if cell.as_str() is .Some(cs) {
+                                            if cs.len() < 1 || cs.len() > 1200 {
+                                                errs.push("$p.rows[$ridx][$kidx] length must be between 1 and 1200")
+                                            }
+                                        } else {
+                                            errs.push("$p.rows[$ridx][$kidx] must be a string")
+                                        }
+                                        kidx += 1
+                                    }
+                                }
+                                ridx += 1
+                            }
+                        }
+                    } else {
+                        errs.push("missing required field: $p.rows")
+                    }
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.tables")
+    }
+    check_confidence(data, "data", "confidence", mut errs)
+    let _ = check_str_bounds(data, "data", "provenance", 1, 1200, mut errs)
+    check_const_bool(data, "data", "validation_required", true, mut errs)
+    check_enum_str(data, "data", "destination_candidate", ["HUMAN_REVIEW", "CUSTOMER_NATIVE_SYSTEM"], mut errs)
+}
+
+fn validate_evidence_data(data: std.json.DocNode, mut errs: Vec<str>) {
+    let allowed = [
+        "finding",
+        "evidence",
+        "confidence",
+        "why_it_matters",
+        "explanation",
+        "action_candidate",
+        "cta_class",
+        "verification_state",
+        "recheck_ref",
+    ]
+    check_no_extra_fields(data, "data", allowed, mut errs)
+    let _ = check_str_bounds(data, "data", "finding", 1, 1200, mut errs)
+    if data.get("evidence") is .Some(ev) {
+        if !ev.is_array() {
+            errs.push("data.evidence must be an array")
+        } else {
+            if ev.len() > 30 {
+                errs.push("data.evidence exceeds maxItems 30")
+            }
+            let it = ev.elems()
+            let idx: u64 = 0
+            while it.next(ev) is .Some(item) {
+                let p = "data.evidence[$idx]"
+                if !item.is_object() {
+                    errs.push("$p must be an object")
+                } else {
+                    check_no_extra_fields(item, p, ["reference", "verification_method"], mut errs)
+                    check_synthetic_ref(item, p, "reference", mut errs)
+                    let _ = check_str_bounds(item, p, "verification_method", 1, 1200, mut errs)
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.evidence")
+    }
+    check_confidence(data, "data", "confidence", mut errs)
+    let _ = check_str_bounds(data, "data", "why_it_matters", 1, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "explanation", 1, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "action_candidate", 1, 1200, mut errs)
+    check_enum_str(data, "data", "cta_class", ["FREE_FIT", "DISCOVERY", "RECHECK", "NONE"], mut errs)
+    check_enum_str(data, "data", "verification_state", ["SYNTHETIC_VERIFIED", "RECHECK_REQUIRED", "UNVERIFIED"], mut errs)
+    check_synthetic_ref(data, "data", "recheck_ref", mut errs)
+}
+
+fn validate_watch_data(data: std.json.DocNode, mut errs: Vec<str>) {
+    let allowed = [
+        "source",
+        "observation",
+        "change_class",
+        "importance",
+        "upstream_contract_ref",
+        "routing_recommendation",
+        "owner_reasoning_needed",
+        "dedupe_ref",
+        "execute",
+    ]
+    check_no_extra_fields(data, "data", allowed, mut errs)
+    check_synthetic_ref(data, "data", "source", mut errs)
+    let _ = check_str_bounds(data, "data", "observation", 1, 1200, mut errs)
+    check_enum_str(data, "data", "change_class", ["NO_CHANGE", "STATE_CHANGE", "NEW_ITEM", "SOURCE_ERROR"], mut errs)
+    check_enum_str(data, "data", "importance", ["NONE", "LOW", "MATERIAL", "UNKNOWN"], mut errs)
+    check_const_str(data, "data", "upstream_contract_ref", "business-operations#521", mut errs)
+    check_const_str(data, "data", "routing_recommendation", "DEFER_TO_WATCH_EVENT_001", mut errs)
+    check_bool(data, "data", "owner_reasoning_needed", mut errs)
+    check_synthetic_ref(data, "data", "dedupe_ref", mut errs)
+    check_const_bool(data, "data", "execute", false, mut errs)
+}
+
+fn validate_docs_data(data: std.json.DocNode, mut errs: Vec<str>) {
+    let allowed = [
+        "document_id",
+        "provider_document_id",
+        "lifecycle_event",
+        "evidence_timestamp",
+        "recipients",
+        "audit",
+        "provider_readback",
+        "external_action",
+        "human_approval_required",
+        "execute",
+    ]
+    check_no_extra_fields(data, "data", allowed, mut errs)
+    let _ = check_str_bounds(data, "data", "document_id", 1, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "provider_document_id", 1, 1200, mut errs)
+    check_enum_str(
+        data,
+        "data",
+        "lifecycle_event",
+        [
+            "DRAFT",
+            "READY_FOR_APPROVAL",
+            "APPROVED",
+            "SENT",
+            "VIEWED",
+            "SIGNED_PARTIAL",
+            "COMPLETED",
+            "DECLINED",
+            "VOIDED",
+            "FAILED",
+        ],
+        mut errs,
+    )
+    let _ = check_timestamp(data, "data", "evidence_timestamp", mut errs)
+    if data.get("recipients") is .Some(recs) {
+        if !recs.is_array() {
+            errs.push("data.recipients must be an array")
+        } else {
+            if recs.len() > 30 {
+                errs.push("data.recipients exceeds maxItems 30")
+            }
+            let it = recs.elems()
+            let idx: u64 = 0
+            while it.next(recs) is .Some(rec) {
+                let p = "data.recipients[$idx]"
+                if !rec.is_object() {
+                    errs.push("$p must be an object")
+                } else {
+                    check_no_extra_fields(rec, p, ["label", "address"], mut errs)
+                    if check_str_bounds(rec, p, "label", 1, 1200, mut errs) is .Some(lbl) {
+                        if !starts_with_bytes(lbl, "Synthetic ") {
+                            errs.push("$p.label must start with \"Synthetic \"")
+                        }
+                    }
+                    if rec.get("address") is .Some(addr) {
+                        if addr.as_str() is .Some(as_s) {
+                            if !is_synthetic_email(as_s) {
+                                errs.push("$p.address must match synthetic-<slug>@example.invalid")
+                            }
+                        } else {
+                            errs.push("$p.address must be a string")
+                        }
+                    } else {
+                        errs.push("missing required field: $p.address")
+                    }
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.recipients")
+    }
+    if data.get("audit") is .Some(aud) {
+        if !aud.is_array() {
+            errs.push("data.audit must be an array")
+        } else {
+            if aud.len() > 30 {
+                errs.push("data.audit exceeds maxItems 30")
+            }
+            let it = aud.elems()
+            let idx: u64 = 0
+            while it.next(aud) is .Some(item) {
+                if item.as_str() is .Some(s) {
+                    if s.len() < 1 || s.len() > 1200 {
+                        errs.push("data.audit[$idx] length must be between 1 and 1200")
+                    }
+                } else {
+                    errs.push("data.audit[$idx] must be a string")
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.audit")
+    }
+    if data.get("provider_readback") is .Some(pr) {
+        if !pr.is_object() {
+            errs.push("data.provider_readback must be an object")
+        } else {
+            check_no_extra_fields(pr, "data.provider_readback", ["state", "revision", "reference"], mut errs)
+            let _ = check_str_bounds(pr, "data.provider_readback", "state", 1, 1200, mut errs)
+            let _ = check_str_bounds(pr, "data.provider_readback", "revision", 1, 1200, mut errs)
+            check_synthetic_ref(pr, "data.provider_readback", "reference", mut errs)
+        }
+    } else {
+        errs.push("missing required field: data.provider_readback")
+    }
+    check_enum_str(data, "data", "external_action", ["NONE", "SEND_CANDIDATE", "SIGNATURE_CANDIDATE"], mut errs)
+    check_const_bool(data, "data", "human_approval_required", true, mut errs)
+    check_const_bool(data, "data", "execute", false, mut errs)
+}
+
+fn validate_maps_data(data: std.json.DocNode, mut errs: Vec<str>) {
+    let allowed = [
+        "map_id",
+        "provider_map_id",
+        "revision",
+        "topics",
+        "relationships",
+        "source",
+        "export_format",
+        "readback_ref",
+    ]
+    check_no_extra_fields(data, "data", allowed, mut errs)
+    let _ = check_str_bounds(data, "data", "map_id", 1, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "provider_map_id", 1, 1200, mut errs)
+    let _ = check_str_bounds(data, "data", "revision", 1, 1200, mut errs)
+    if data.get("topics") is .Some(topics) {
+        if !topics.is_array() {
+            errs.push("data.topics must be an array")
+        } else {
+            if topics.len() > 30 {
+                errs.push("data.topics exceeds maxItems 30")
+            }
+            let it = topics.elems()
+            let idx: u64 = 0
+            while it.next(topics) is .Some(t) {
+                let p = "data.topics[$idx]"
+                if !t.is_object() {
+                    errs.push("$p must be an object")
+                } else {
+                    check_no_extra_fields(t, p, ["id", "title"], mut errs)
+                    let _ = check_str_bounds(t, p, "id", 1, 1200, mut errs)
+                    let _ = check_str_bounds(t, p, "title", 1, 1200, mut errs)
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.topics")
+    }
+    if data.get("relationships") is .Some(rels) {
+        if !rels.is_array() {
+            errs.push("data.relationships must be an array")
+        } else {
+            if rels.len() > 30 {
+                errs.push("data.relationships exceeds maxItems 30")
+            }
+            let it = rels.elems()
+            let idx: u64 = 0
+            while it.next(rels) is .Some(r) {
+                let p = "data.relationships[$idx]"
+                if !r.is_object() {
+                    errs.push("$p must be an object")
+                } else {
+                    check_no_extra_fields(r, p, ["from", "to", "kind"], mut errs)
+                    let _ = check_str_bounds(r, p, "from", 1, 1200, mut errs)
+                    let _ = check_str_bounds(r, p, "to", 1, 1200, mut errs)
+                    check_enum_str(r, p, "kind", ["RELATED", "PARENT"], mut errs)
+                }
+                idx += 1
+            }
+        }
+    } else {
+        errs.push("missing required field: data.relationships")
+    }
+    check_synthetic_ref(data, "data", "source", mut errs)
+    check_enum_str(data, "data", "export_format", ["JSON", "MARKDOWN", "OPML"], mut errs)
+    check_synthetic_ref(data, "data", "readback_ref", mut errs)
+}
+
+/// Validates a modernization-stack-lab synthetic contract JSON document.
+pub fn validate(text: str) -> Report fails { std.json.Bad } {
+    let doc = std.json.Doc.parse(text)?
+    let root = doc.root()
+    let errs: Vec<str> = []
+    if !root.is_object() {
+        errs.push("root must be a JSON object")
+        return Report { schema: .None, errors: errs }
+    }
+    let domain = if root.get("domain") is .Some(d) {
+        if d.as_str() is .Some(s) { s } else { "" }
+    } else {
+        ""
+    }
+    if !str_in_list(domain, ["discovery", "ingest", "evidence", "watch", "docs", "maps"]) {
+        errs.push("unknown or missing domain")
+        return Report { schema: .None, errors: errs }
+    }
+    let schema_id = "urn:ldw:lab:$domain:v1"
+    let top_allowed = [
+        "schema_version",
+        "domain",
+        "provider",
+        "provider_record_id",
+        "ldw_id",
+        "created_at",
+        "observed_at",
+        "source_ref",
+        "provenance",
+        "freshness",
+        "raw_ref",
+        "normalized_state",
+        "status",
+        "failure",
+        "idempotency_key",
+        "human_review_required",
+        "data_classification",
+        "execute",
+        "data",
+    ]
+    check_no_extra_fields(root, "", top_allowed, mut errs)
+    check_const_str(root, "", "schema_version", "ldw.lab-record.v1", mut errs)
+    if domain == "discovery" {
+        check_enum_str(root, "", "provider", ["google-forms", "tally", "dashform"], mut errs)
+    } else if domain == "ingest" {
+        check_enum_str(root, "", "provider", ["oss-ingest"], mut errs)
+    } else if domain == "evidence" {
+        check_enum_str(root, "", "provider", ["sellseo-reference", "wqt", "gas"], mut errs)
+    } else if domain == "watch" {
+        check_enum_str(root, "", "provider", ["follow-it"], mut errs)
+    } else if domain == "docs" {
+        check_enum_str(root, "", "provider", ["plutusdoc", "suitedash"], mut errs)
+    } else {
+        check_enum_str(root, "", "provider", ["atlas"], mut errs)
+    }
+    let _ = check_str_bounds(root, "", "provider_record_id", 1, 1200, mut errs)
+    check_hex64(root, "", "ldw_id", "ldw_", mut errs)
+    let created_at = check_timestamp(root, "", "created_at", mut errs)
+    let observed_at = check_timestamp(root, "", "observed_at", mut errs)
+    check_synthetic_ref(root, "", "source_ref", mut errs)
+
+    if root.get("provenance") is .Some(prov) {
+        if !prov.is_object() {
+            errs.push("provenance must be an object")
+        } else {
+            check_no_extra_fields(prov, "provenance", ["method", "fixture_id", "adapter_revision"], mut errs)
+            check_const_str(prov, "provenance", "method", "MOCK_FIXTURE", mut errs)
+            let _ = check_str_bounds(prov, "provenance", "fixture_id", 1, 1200, mut errs)
+            check_const_str(prov, "provenance", "adapter_revision", "lab-001.v1", mut errs)
+        }
+    } else {
+        errs.push("missing required field: provenance")
+    }
+
+    let as_of: Option<str> = .None
+    if root.get("freshness") is .Some(fresh) {
+        if !fresh.is_object() {
+            errs.push("freshness must be an object")
+        } else {
+            check_no_extra_fields(fresh, "freshness", ["state", "as_of"], mut errs)
+            check_const_str(fresh, "freshness", "state", "FIXTURE", mut errs)
+            as_of = check_timestamp(fresh, "freshness", "as_of", mut errs)
+        }
+    } else {
+        errs.push("missing required field: freshness")
+    }
+
+    check_synthetic_ref(root, "", "raw_ref", mut errs)
+    check_const_str(root, "", "normalized_state", "REFERENCE_ONLY", mut errs)
+    check_const_str(root, "", "status", "NORMALIZED", mut errs)
+
+    if root.get("failure") is .Some(fail) {
+        if !fail.is_object() {
+            errs.push("failure must be an object")
+        } else {
+            check_no_extra_fields(fail, "failure", ["code", "reason"], mut errs)
+            check_const_str(fail, "failure", "code", "NONE", mut errs)
+            check_const_str(fail, "failure", "reason", "", mut errs)
+        }
+    } else {
+        errs.push("missing required field: failure")
+    }
+
+    check_hex64(root, "", "idempotency_key", "replay_", mut errs)
+    check_const_bool(root, "", "human_review_required", true, mut errs)
+    check_const_str(root, "", "data_classification", "SYNTHETIC", mut errs)
+    check_const_bool(root, "", "execute", false, mut errs)
+
+    if created_at is .Some(c) && observed_at is .Some(o) {
+        if o < c {
+            errs.push("incoherent timestamps: observed_at precedes created_at")
+        }
+    }
+    if observed_at is .Some(o) && as_of is .Some(a) {
+        if a != o {
+            errs.push("incoherent timestamps: freshness.as_of must equal observed_at")
+        }
+    }
+
+    if root.get("data") is .Some(data) {
+        if !data.is_object() {
+            errs.push("data must be an object")
+        } else if domain == "discovery" {
+            validate_discovery_data(data, mut errs)
+        } else if domain == "ingest" {
+            validate_ingest_data(data, mut errs)
+        } else if domain == "evidence" {
+            validate_evidence_data(data, mut errs)
+        } else if domain == "watch" {
+            validate_watch_data(data, mut errs)
+        } else if domain == "docs" {
+            validate_docs_data(data, mut errs)
+        } else {
+            validate_maps_data(data, mut errs)
+        }
+    } else {
+        errs.push("missing required field: data")
+    }
+
+    Report { schema: .Some(schema_id), errors: errs }
+}
+
+pub fn is_valid(r: Report) -> bool {
+    r.errors.is_empty()
+}
+
+fn json_escape(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(34)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34 {
+            out.push_str("\\\"")
+        } else if b == 92 {
+            out.push_str("\\\\")
+        } else if b == 10 {
+            out.push_str("\\n")
+        } else if b == 13 {
+            out.push_str("\\r")
+        } else if b == 9 {
+            out.push_str("\\t")
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34)
+    out.to_str() ?? "\"\""
+}
+
+pub fn summary_json(r: Report) -> str {
+    let valid_str = if r.errors.is_empty() { "true" } else { "false" }
+    let schema_str = if r.schema is .Some(s) {
+        json_escape(s)
+    } else {
+        "null"
+    }
+    let err_len = r.errors.len()
+    let out = "{\"valid\":$valid_str,\"schema\":$schema_str,\"error_count\":$err_len,\"errors\":["
+    for i in 0..r.errors.len() {
+        if i > 0 {
+            out.push(",")
+        }
+        out.push(json_escape(r.errors[i]))
+    }
+    out.push("]}\n")
+    out
+}
+
+pub fn summary_human(r: Report, source: str) -> str {
+    let out = "schema-validator: $source\n"
+    let s_label = if r.schema is .Some(s) { s } else { "<unknown>" }
+    let err_len = r.errors.len()
+    out.push("schema: $s_label\n")
+    out.push("errors: $err_len\n")
+    for e in r.errors {
+        out.push("  - $e\n")
+    }
+    out.push(if is_valid(r) { "result: VALID\n" } else { "result: INVALID\n" })
+    out
+}
+
+/// Usage: schema-validator [--json] [FILE|-] (stdin when omitted). Exit 0 valid, 1 invalid, 2 error.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let json_mode = false
+        let file_arg: Option<str> = .None
+        for a in args {
+            if a == "--json" {
+                json_mode = true
+            } else if file_arg is .None {
+                file_arg = .Some(a.clone())
+            }
+        }
+        let from_stdin = if file_arg is .Some(f) { f == "-" } else { true }
+        let source = if from_stdin {
+            "<stdin>"
+        } else if file_arg is .Some(f) {
+            f
+        } else {
+            "<stdin>"
+        }
+        let text = try {
+            if from_stdin {
+                std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            } else {
+                std.sys.Fs.read_text(source)?
+            }
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("schema-validator: cannot read $source")
+                return 2
+            },
+        }
+        let rep = try {
+            validate(text)?
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("schema-validator: invalid JSON in $source")
+                return 2
+            },
+        }
+        let rendered = if json_mode {
+            summary_json(rep)
+        } else {
+            summary_human(rep, source)
+        }
+        try {
+            std.sys.Stdio.write_out(rendered)?
+        } catch {
+            _ => {
+                return 2
+            },
+        }
+        if is_valid(rep) { 0 } else { 1 }
+    }
+}
+
+fn sample_envelope(domain: str, provider: str, data_json: str) -> str {
+    let hex64 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    "{\"schema_version\":\"ldw.lab-record.v1\",\"domain\":\"$domain\",\"provider\":\"$provider\",\"provider_record_id\":\"rec-001\",\"ldw_id\":\"ldw_$hex64\",\"created_at\":\"2026-10-01T12:00:00Z\",\"observed_at\":\"2026-10-01T12:05:00Z\",\"source_ref\":\"synthetic://lab/source-1\",\"provenance\":{\"method\":\"MOCK_FIXTURE\",\"fixture_id\":\"fix-001\",\"adapter_revision\":\"lab-001.v1\"},\"freshness\":{\"state\":\"FIXTURE\",\"as_of\":\"2026-10-01T12:05:00Z\"},\"raw_ref\":\"fixture://lab/raw-1\",\"normalized_state\":\"REFERENCE_ONLY\",\"status\":\"NORMALIZED\",\"failure\":{\"code\":\"NONE\",\"reason\":\"\"},\"idempotency_key\":\"replay_$hex64\",\"human_review_required\":true,\"data_classification\":\"SYNTHETIC\",\"execute\":false,\"data\":$data_json}"
+}
+
+test "valid discovery contract passes" {
+    let data = "{\"question\":\"Goal?\",\"answer\":\"Synthetic answer\",\"answer_state\":\"KNOWN\",\"question_kind\":\"FIXED\",\"follow_up_reason\":\"\",\"answer_provenance\":\"form-1\",\"prohibited_data_guard\":\"PASS_SYNTHETIC\",\"stopping_state\":\"COMPLETE\",\"normalized_field\":\"goal\",\"human_qualification_required\":true}"
+    let r = validate(sample_envelope("discovery", "google-forms", data))?
+    assert is_valid(r)
+    assert r.schema is .Some("urn:ldw:lab:discovery:v1")
+}
+
+test "missing required field fails" {
+    let data = "{\"question\":\"Goal?\",\"answer_state\":\"KNOWN\",\"question_kind\":\"FIXED\",\"follow_up_reason\":\"\",\"answer_provenance\":\"form-1\",\"prohibited_data_guard\":\"PASS_SYNTHETIC\",\"stopping_state\":\"COMPLETE\",\"normalized_field\":\"goal\",\"human_qualification_required\":true}"
+    let r = validate(sample_envelope("discovery", "google-forms", data))?
+    assert !is_valid(r)
+    assert r.errors.len() == 1
+    assert r.errors[0] == "missing required field: data.answer"
+}
+
+test "wrong type and additional property rejected" {
+    let data = "{\"source\":\"synthetic://watch/1\",\"observation\":\"Changed\",\"change_class\":\"STATE_CHANGE\",\"importance\":\"LOW\",\"upstream_contract_ref\":\"business-operations#521\",\"routing_recommendation\":\"DEFER_TO_WATCH_EVENT_001\",\"owner_reasoning_needed\":\"yes\",\"dedupe_ref\":\"fixture://watch/d1\",\"execute\":false,\"extra_key\":1}"
+    let r = validate(sample_envelope("watch", "follow-it", data))?
+    assert !is_valid(r)
+    assert r.errors.len() == 2
+}
+
+test "enum and format violations rejected" {
+    let data = "{\"document_id\":\"d1\",\"provider_document_id\":\"pd1\",\"lifecycle_event\":\"INVALID_EVENT\",\"evidence_timestamp\":\"2026-02-30T12:00:00Z\",\"recipients\":[{\"label\":\"Bad Label\",\"address\":\"real@example.com\"}],\"audit\":[\"created\"],\"provider_readback\":{\"state\":\"ok\",\"revision\":\"r1\",\"reference\":\"http://not-synthetic\"},\"external_action\":\"NONE\",\"human_approval_required\":true,\"execute\":false}"
+    let r = validate(sample_envelope("docs", "plutusdoc", data))?
+    assert !is_valid(r)
+    assert r.errors.len() == 5
+}
+
+test "numeric confidence bounds and string length bounds checked" {
+    let data = "{\"finding\":\"\",\"evidence\":[],\"confidence\":1.25,\"why_it_matters\":\"m\",\"explanation\":\"e\",\"action_candidate\":\"a\",\"cta_class\":\"NONE\",\"verification_state\":\"UNVERIFIED\",\"recheck_ref\":\"synthetic://ev/1\"}"
+    let r = validate(sample_envelope("evidence", "wqt", data))?
+    assert !is_valid(r)
+    assert r.errors.len() == 2
+}
+
+test "incoherent timestamps and malformed JSON rejected" {
+    let hex64 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    let bad_ts = "{\"schema_version\":\"ldw.lab-record.v1\",\"domain\":\"maps\",\"provider\":\"atlas\",\"provider_record_id\":\"m1\",\"ldw_id\":\"ldw_$hex64\",\"created_at\":\"2026-10-02T12:00:00Z\",\"observed_at\":\"2026-10-01T12:00:00Z\",\"source_ref\":\"synthetic://m/1\",\"provenance\":{\"method\":\"MOCK_FIXTURE\",\"fixture_id\":\"f1\",\"adapter_revision\":\"lab-001.v1\"},\"freshness\":{\"state\":\"FIXTURE\",\"as_of\":\"2026-10-03T12:00:00Z\"},\"raw_ref\":\"fixture://m/1\",\"normalized_state\":\"REFERENCE_ONLY\",\"status\":\"NORMALIZED\",\"failure\":{\"code\":\"NONE\",\"reason\":\"\"},\"idempotency_key\":\"replay_$hex64\",\"human_review_required\":true,\"data_classification\":\"SYNTHETIC\",\"execute\":false,\"data\":{\"map_id\":\"m1\",\"provider_map_id\":\"pm1\",\"revision\":\"r1\",\"topics\":[{\"id\":\"t1\",\"title\":\"T1\"}],\"relationships\":[{\"from\":\"t1\",\"to\":\"t1\",\"kind\":\"RELATED\"}],\"source\":\"synthetic://m/src\",\"export_format\":\"JSON\",\"readback_ref\":\"fixture://m/rb\"}}"
+    let r = validate(bad_ts)?
+    assert !is_valid(r)
+    assert r.errors.len() == 2
+
+    let malformed_caught = try {
+        let _ = validate("{not valid json")?
+        false
+    } catch {
+        _ => true,
+    }
+    assert malformed_caught
+}

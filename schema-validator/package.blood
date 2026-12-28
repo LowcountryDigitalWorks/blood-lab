@@ -1,0 +1,5 @@
+Package {
+    name: "schema_validator"
+    version: "0.1.0"
+    entry: "schema_validator.main"
+}

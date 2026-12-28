@@ -1,0 +1,54 @@
+{
+  "schema_version": "ldw.lab-record.v1",
+  "domain": "docs",
+  "provider": "plutusdoc",
+  "provider_record_id": "synth-docs-001",
+  "ldw_id": "ldw_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "created_at": "2026-10-01T12:00:00Z",
+  "observed_at": "2026-10-01T12:05:00Z",
+  "source_ref": "synthetic://modernization-stack-lab/docs/source-001",
+  "provenance": {
+    "method": "MOCK_FIXTURE",
+    "fixture_id": "plutusdoc-approval-001",
+    "adapter_revision": "lab-001.v1"
+  },
+  "freshness": {
+    "state": "FIXTURE",
+    "as_of": "2026-10-01T12:05:00Z"
+  },
+  "raw_ref": "fixture://modernization-stack-lab/docs/raw-001",
+  "normalized_state": "REFERENCE_ONLY",
+  "status": "NORMALIZED",
+  "failure": {
+    "code": "NONE",
+    "reason": ""
+  },
+  "idempotency_key": "replay_fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+  "human_review_required": true,
+  "data_classification": "SYNTHETIC",
+  "execute": false,
+  "data": {
+    "document_id": "doc-synth-001",
+    "provider_document_id": "pd-synth-001",
+    "lifecycle_event": "READY_FOR_APPROVAL",
+    "evidence_timestamp": "2026-10-01T12:04:00Z",
+    "recipients": [
+      {
+        "label": "Synthetic Reviewer",
+        "address": "synthetic-reviewer-1@example.invalid"
+      }
+    ],
+    "audit": [
+      "created:2026-10-01T12:00:00Z",
+      "ready:2026-10-01T12:04:00Z"
+    ],
+    "provider_readback": {
+      "state": "READY_FOR_APPROVAL",
+      "revision": "rev-001",
+      "reference": "fixture://plutusdoc/readback-001"
+    },
+    "external_action": "SEND_CANDIDATE",
+    "human_approval_required": true,
+    "execute": false
+  }
+}
