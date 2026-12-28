@@ -1,16 +1,17 @@
 {
   "name": "bloodpdf-demo",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Deterministic bloodpdf evidence-pack prototype for ldw.client-report-evidence.v1",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "validate": "node validate-evidence-pack.mjs",
+    "render": "node render-evidence-pack.mjs",
+    "determinism": "node verify-determinism.mjs",
+    "shadow": "node shadow-compare.mjs",
+    "test": "node validate-evidence-pack.mjs && node verify-determinism.mjs && node shadow-compare.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "license": "MIT",
   "dependencies": {
-    "bloodpdf": "^1.1.0"
+    "bloodpdf": "1.1.0"
   }
 }

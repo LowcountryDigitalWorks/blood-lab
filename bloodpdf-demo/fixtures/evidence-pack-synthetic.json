@@ -1,136 +1,335 @@
 {
   "schema_version": "ldw.client-report-evidence.v1",
-  "report_id": "rep-2026-12-harbor-oaks-synthetic",
-  "client_ref": "demo-harbor-oaks",
-  "client_display_name": "Harbor Oaks Synthetic Demo",
-  "site_ref": "https://harbor-oaks.example.invalid",
+  "report_id": "rep-2026-12-site-003-synthetic",
+  "client_ref": "synthetic-client-site-003",
+  "site_ref": "site-003",
   "report_period": {
     "start": "2026-12-01",
     "end": "2026-12-28",
-    "label": "December 2026 (Synthetic)"
+    "timezone": "America/New_York"
   },
-  "report_type": "monthly-operations-evidence-pack",
+  "report_type": "recurring-service",
   "contracted_services": [
-    "Managed Static Web Hosting",
-    "Technical SEO & Search Monitoring",
-    "Security Header & Uptime Hygiene"
+    "website-care",
+    "gas-monitor",
+    "security-monitor"
   ],
   "reporting_contract": {
+    "profile_id": "recurring-service-v1",
+    "required": true,
     "cadence": "monthly",
-    "audience": "client-operations-lead",
-    "synthetic_disclaimer": "100% synthetic lab fixture; zero real client data."
+    "service_ids": [
+      "website-care",
+      "gas-monitor",
+      "security-monitor"
+    ],
+    "authority_ref": "synthetic-authority:recurring-service-site-003",
+    "customer_copy": true
   },
   "generated_at": "2026-12-28T12:00:00Z",
   "source_coverage": [
     {
-      "source": "search-console-synthetic",
-      "status": "complete",
-      "coverage_pct": 100,
-      "note": "28 of 28 days collected"
+      "source_id": "gsc",
+      "expected": true,
+      "state": "available",
+      "observed_at": "2026-12-28T16:00:00Z",
+      "window_start": "2026-12-01",
+      "window_end": "2026-12-28",
+      "coverage_note": "Synthetic search-console evidence covers all 28 days in the reporting window.",
+      "evidence_refs": ["ev-gsc"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "source": "site-audit-synthetic",
-      "status": "complete",
-      "coverage_pct": 100,
-      "note": "Full 42-page crawl verified"
+      "source_id": "site-audit",
+      "expected": true,
+      "state": "available",
+      "observed_at": "2026-12-28T16:05:00Z",
+      "window_start": "2026-12-01",
+      "window_end": "2026-12-28",
+      "coverage_note": "Synthetic 42-page crawl completed for site-003.",
+      "evidence_refs": ["ev-site-audit"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "source": "uptime-synthetic",
-      "status": "partial",
-      "coverage_pct": 96,
-      "note": "1 synthetic probe window skipped during maintenance"
+      "source_id": "uptime",
+      "expected": true,
+      "state": "partial",
+      "observed_at": "2026-12-28T16:10:00Z",
+      "window_start": "2026-12-01",
+      "window_end": "2026-12-28",
+      "coverage_note": "One synthetic probe window was skipped during a planned maintenance interval.",
+      "evidence_refs": ["ev-uptime"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     }
   ],
   "observations": [
     {
-      "id": "OBS-01",
+      "observation_id": "obs-search-clicks",
+      "source_id": "gsc",
       "category": "search",
-      "severity": "info",
-      "summary": "Synthetic organic clicks rose 14.2% MoM (1,120 -> 1,279)."
+      "kind": "period-delta",
+      "state": "verified",
+      "severity": "informational",
+      "summary": "Synthetic organic clicks rose 14.2% versus the prior synthetic period (1,120 to 1,279).",
+      "business_relevance": "The increase is informational and does not by itself require a customer decision.",
+      "current_value": 1279,
+      "previous_value": 1120,
+      "unit": "clicks",
+      "trend": "increased",
+      "observed_at": "2026-12-28T16:00:00Z",
+      "evidence_refs": ["ev-gsc"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "id": "OBS-02",
+      "observation_id": "obs-security-headers",
+      "source_id": "site-audit",
       "category": "security",
-      "severity": "pass",
-      "summary": "Strict-Transport-Security, CSP, and X-Content-Type-Options verified on all sampled routes."
+      "kind": "header-check",
+      "state": "verified",
+      "severity": "low",
+      "status": "open",
+      "summary": "Strict-Transport-Security and X-Content-Type-Options were present; CSP remains report-only.",
+      "business_relevance": "Header hygiene is in place, and enforcing CSP still needs a customer decision.",
+      "current_value": "csp-report-only",
+      "observed_at": "2026-12-28T16:05:00Z",
+      "evidence_refs": ["ev-site-audit"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "id": "OBS-03",
+      "observation_id": "obs-contrast",
+      "source_id": "site-audit",
       "category": "accessibility",
-      "severity": "warn",
-      "summary": "Two secondary landing pages flagged for contrast ratio < 4.5:1 on muted captions."
+      "kind": "contrast-finding",
+      "state": "observed",
+      "severity": "medium",
+      "status": "open",
+      "summary": "Two secondary landing pages use muted captions below a 4.5:1 contrast ratio.",
+      "business_relevance": "Caption contrast should be corrected so the HTML deliverable remains WCAG AA.",
+      "current_value": "below-aa",
+      "observed_at": "2026-12-28T16:05:00Z",
+      "evidence_refs": ["ev-site-audit"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
+    },
+    {
+      "observation_id": "obs-uptime-gap",
+      "source_id": "uptime",
+      "category": "availability",
+      "kind": "coverage-limitation",
+      "state": "observed",
+      "severity": "medium",
+      "summary": "Synthetic uptime evidence is partial because one probe window was skipped.",
+      "business_relevance": "The report must disclose the partial uptime window rather than treating missing probes as healthy.",
+      "current_value": "partial",
+      "observed_at": "2026-12-28T16:10:00Z",
+      "evidence_refs": ["ev-uptime"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     }
   ],
   "work_completed": [
     {
-      "id": "WRK-101",
-      "date": "2026-12-06",
-      "title": "Deployed CSP report-only header baseline",
-      "status": "done"
+      "work_id": "work-csp-report-only",
+      "service_id": "security-monitor",
+      "summary": "Deployed a CSP report-only header baseline on site-003.",
+      "completed_at": "2026-12-06T15:00:00Z",
+      "scope": "included",
+      "evidence_refs": ["ev-work-csp"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "id": "WRK-102",
-      "date": "2026-12-14",
-      "title": "Compressed 18 hero WebP assets (-41% transfer size)",
-      "status": "done"
+      "work_id": "work-webp-compress",
+      "service_id": "website-care",
+      "summary": "Compressed 18 synthetic hero WebP assets, reducing transfer size by 41%.",
+      "completed_at": "2026-12-14T16:30:00Z",
+      "scope": "included",
+      "evidence_refs": ["ev-work-webp"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "id": "WRK-103",
-      "date": "2026-12-21",
-      "title": "Repaired 3 broken internal anchor links in services index",
-      "status": "done"
+      "work_id": "work-anchor-repair",
+      "service_id": "website-care",
+      "summary": "Repaired 3 broken internal anchor links in the services index.",
+      "completed_at": "2026-12-21T17:00:00Z",
+      "scope": "included",
+      "evidence_refs": ["ev-work-anchors"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     }
   ],
   "open_items": [
     {
-      "id": "OPN-201",
-      "owner": "LDW",
-      "priority": "medium",
-      "summary": "Adjust muted caption color token to #4a5568 for WCAG AA compliance."
+      "item_id": "open-caption-contrast",
+      "service_id": "website-care",
+      "summary": "Adjust the muted caption color token so landing-page captions meet WCAG AA contrast.",
+      "scope": "included",
+      "status": "open",
+      "evidence_refs": ["ev-site-audit"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "id": "OPN-202",
-      "owner": "Client",
-      "priority": "low",
-      "summary": "Confirm Q1 seasonal hours copy for homepage banner."
+      "item_id": "open-seasonal-hours",
+      "service_id": "website-care",
+      "summary": "Confirm Q1 seasonal hours copy for the homepage banner.",
+      "scope": "included",
+      "status": "awaiting-customer",
+      "evidence_refs": ["ev-authority"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     }
   ],
   "recommendation_candidates": [
     {
-      "id": "REC-301",
-      "impact": "high",
-      "effort": "low",
-      "summary": "Promote CSP from report-only to enforcing after 14-day zero-violation window."
+      "recommendation_id": "rec-enforce-csp",
+      "priority": "high",
+      "summary": "Promote CSP from report-only to enforcing after a 14-day zero-violation window.",
+      "why": "CSP is currently report-only, and enforcing it still requires a customer decision.",
+      "trigger_refs": ["obs-security-headers", "dec-csp-cutover"],
+      "cost_state": "included",
+      "confidence": "high",
+      "owner_decision_required": true,
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     },
     {
-      "id": "REC-302",
-      "impact": "medium",
-      "effort": "low",
-      "summary": "Add structured FAQ schema to top 3 service landing pages."
+      "recommendation_id": "rec-faq-schema",
+      "priority": "medium",
+      "summary": "Add structured FAQ schema to the top 3 service landing pages.",
+      "why": "Search evidence is complete, and FAQ markup is a low-effort included improvement.",
+      "trigger_refs": ["obs-search-clicks"],
+      "cost_state": "included",
+      "confidence": "medium",
+      "owner_decision_required": false,
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     }
   ],
   "decisions_required": [
     {
-      "id": "DEC-401",
-      "due": "2027-01-05",
-      "prompt": "Approve enforcing CSP header cutover during off-peak window."
+      "decision_id": "dec-csp-cutover",
+      "summary": "Approve enforcing CSP header cutover during an off-peak window.",
+      "requested_from": "customer",
+      "state": "open",
+      "authority_ref": "synthetic-authority:recurring-service-site-003",
+      "evidence_refs": ["ev-authority", "ev-site-audit"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
+    },
+    {
+      "decision_id": "dec-seasonal-hours",
+      "summary": "Confirm Q1 seasonal hours copy for the homepage banner.",
+      "requested_from": "customer",
+      "state": "open",
+      "authority_ref": "synthetic-authority:recurring-service-site-003",
+      "evidence_refs": ["ev-authority"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
     }
   ],
   "planned_next_period": [
-    "Complete WCAG AA contrast token update and re-run automated audit.",
-    "Publish Q1 seasonal hours banner once approved.",
-    "Review 30-day search query delta and update internal linking map."
+    {
+      "plan_id": "plan-contrast-fix",
+      "service_id": "website-care",
+      "summary": "Complete the WCAG AA contrast token update and re-run the automated audit.",
+      "state": "planned",
+      "authority_ref": "synthetic-authority:recurring-service-site-003",
+      "evidence_refs": ["ev-site-audit"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
+    },
+    {
+      "plan_id": "plan-seasonal-banner",
+      "service_id": "website-care",
+      "summary": "Publish the Q1 seasonal hours banner once the customer confirms the copy.",
+      "state": "conditional",
+      "decision_ref": "dec-seasonal-hours",
+      "authority_ref": "synthetic-authority:recurring-service-site-003",
+      "evidence_refs": ["ev-authority"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
+    },
+    {
+      "plan_id": "plan-search-delta",
+      "service_id": "gas-monitor",
+      "summary": "Review the 30-day search query delta and update the internal linking map.",
+      "state": "planned",
+      "authority_ref": "synthetic-authority:recurring-service-site-003",
+      "evidence_refs": ["ev-gsc"],
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003"
+    }
   ],
   "evidence_refs": [
     {
-      "ref_id": "EV-001",
-      "artifact": "crawl-summary-2026-12-28.json",
-      "sha256_prefix": "a1b2c3d4e5f6"
+      "ref_id": "ev-authority",
+      "ref": "synthetic://authority/recurring-service-site-003",
+      "role": "authority",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "6432765ebd5bb98f13d0c8e3f00c681f82e75f55ddfc3bd8c6bbdf423cc1866c"
     },
     {
-      "ref_id": "EV-002",
-      "artifact": "header-check-2026-12-28.json",
-      "sha256_prefix": "9f8e7d6c5b4a"
+      "ref_id": "ev-gsc",
+      "ref": "synthetic://source/gsc/2026-12",
+      "role": "provenance",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "db8a947b061e945d8cecbd738fd9c134570dec7da4839183c60bc370bfd2c667"
+    },
+    {
+      "ref_id": "ev-site-audit",
+      "ref": "synthetic://source/site-audit/2026-12",
+      "role": "provenance",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "b748ba3a42867864015051a8578eced7c167cbe0affb2353e3457ac071e7660d"
+    },
+    {
+      "ref_id": "ev-uptime",
+      "ref": "synthetic://source/uptime/2026-12",
+      "role": "provenance",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "0a0618d2fae52ef01db9fa96f678b72220ac8f6397e257a89f5a0a0e61d45410"
+    },
+    {
+      "ref_id": "ev-work-csp",
+      "ref": "synthetic://work/csp-report-only",
+      "role": "authority",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "94a9ba430af04db51201e93418ef85c7935f89f14e7b91add72ae8610989b983"
+    },
+    {
+      "ref_id": "ev-work-webp",
+      "ref": "synthetic://work/webp-compress",
+      "role": "authority",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "e60813c9b3ef47b730fe505172709e457e3ff6573c031da0309045fd33ada29f"
+    },
+    {
+      "ref_id": "ev-work-anchors",
+      "ref": "synthetic://work/anchor-repair",
+      "role": "authority",
+      "classification": "internal-only",
+      "client_ref": "synthetic-client-site-003",
+      "site_ref": "site-003",
+      "artifact_sha256": "4a2f7db00a835e9f9d87ff38af73b71af5e315a4bd13c4e32782e80aa3126126"
     }
   ]
 }

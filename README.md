@@ -71,11 +71,15 @@ Features:
 
 ### bloodpdf-demo
 
-Deterministic HTML-to-PDF prototype using the `bloodpdf` WebAssembly package and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md`):
+Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md` and `bloodpdf-demo/README.md`):
 
 - `bloodpdf-demo/render.mjs`: renders `ldw-sample.html` to `ldw-sample.pdf`.
-- `bloodpdf-demo/render-evidence-pack.mjs`: renders the synthetic `ldw.client-report-evidence.v1` evidence pack (`fixtures/evidence-pack-synthetic.json`, "Harbor Oaks Synthetic Demo") to `evidence-pack-synthetic.pdf`.
+- `bloodpdf-demo/validate-evidence-pack.mjs`: validates the synthetic `site-003` pack against the strict `ldw.client-report-evidence.v1` contract (`schema/ldw.client-report-evidence.v1.json`).
+- `bloodpdf-demo/render-evidence-pack.mjs`: renders the validated synthetic evidence pack (`fixtures/evidence-pack-synthetic.json`) to HTML and `evidence-pack-synthetic.pdf`.
 - `bloodpdf-demo/verify-determinism.mjs`: renders both documents 3 times each and asserts byte-identical SHA-256 hashes across all runs.
+- `bloodpdf-demo/shadow-compare.mjs`: repeats 3x `bloodpdf@1.1.0` generation and compares SHA-256, page count, and warnings against `fixtures/evidence-pack-baseline.json`.
+
+**Accessibility:** HTML remains the WCAG AA accessible deliverable. `bloodpdf` does not emit PDF/UA accessibility tags, so the PDF is a deterministic lab artifact rather than the accessible client copy.
 
 ## Requirements
 
@@ -103,13 +107,15 @@ python3 tests/diff_test.py
 
 cd ../bloodpdf-demo
 npm ci
+node validate-evidence-pack.mjs
 node render-evidence-pack.mjs
 node verify-determinism.mjs
+node shadow-compare.mjs
 ```
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all three Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator` and 23-case `schema-validator` differential suites, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`.
+`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all three Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator` and 23-case `schema-validator` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
 
 ## License
 

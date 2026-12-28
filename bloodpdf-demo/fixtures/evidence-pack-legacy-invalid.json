@@ -1,0 +1,43 @@
+{
+  "schema_version": "ldw.client-report-evidence.v1",
+  "report_id": "rep-2026-12-harbor-oaks-synthetic",
+  "client_ref": "demo-harbor-oaks",
+  "client_display_name": "Harbor Oaks Synthetic Demo",
+  "site_ref": "https://harbor-oaks.example.invalid",
+  "report_period": {
+    "start": "2026-12-01",
+    "end": "2026-12-28",
+    "label": "December 2026 (Synthetic)"
+  },
+  "report_type": "monthly-operations-evidence-pack",
+  "contracted_services": [
+    "Managed Static Web Hosting"
+  ],
+  "reporting_contract": {
+    "cadence": "monthly",
+    "audience": "client-operations-lead",
+    "synthetic_disclaimer": "100% synthetic lab fixture; zero real client data."
+  },
+  "generated_at": "2026-12-28T12:00:00Z",
+  "source_coverage": [
+    {
+      "source": "search-console-synthetic",
+      "status": "complete",
+      "coverage_pct": 100,
+      "note": "28 of 28 days collected"
+    }
+  ],
+  "observations": [],
+  "work_completed": [],
+  "open_items": [],
+  "recommendation_candidates": [],
+  "decisions_required": [],
+  "planned_next_period": [],
+  "evidence_refs": [
+    {
+      "ref_id": "EV-001",
+      "artifact": "crawl-summary-2026-12-28.json",
+      "sha256_prefix": "a1b2c3d4e5f6"
+    }
+  ]
+}
