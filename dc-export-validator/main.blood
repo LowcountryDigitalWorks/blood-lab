@@ -1,0 +1,1301 @@
+namespace dc_export_validator
+
+/// Non-production shadow differential port of the deterministic export
+/// validation rules in LowcountryDigitalWorks/document-control
+/// src/application/export.ts (parseExport, validatePortableExport,
+/// assertCanonicalHash) at commit d5173286e24aca55b8fcab631e82eadf08d22c40.
+/// The TypeScript validator throws on the first violation, so a report
+/// carries at most one error, with the TypeScript message text.
+struct Invalid {
+    message: str,
+}
+
+pub struct Report {
+    pub format: Option<str>,
+    pub errors: Vec<str>,
+}
+
+fn kind_name(n: std.json.Value) -> str {
+    if n.is_null() {
+        "null"
+    } else if n.is_bool() {
+        "boolean"
+    } else if n.is_number() {
+        "number"
+    } else if n.is_str() {
+        "string"
+    } else {
+        "object"
+    }
+}
+
+fn utf16_len(s: str) -> u64 {
+    let n: u64 = 0
+    for c in std.text.chars(s) {
+        if c > 65535 {
+            n = n + 2
+        } else {
+            n = n + 1
+        }
+    }
+    n
+}
+
+fn is_digit_str(s: str) -> bool {
+    if s.len() == 0 {
+        return false
+    }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 {
+            return false
+        }
+    }
+    true
+}
+
+fn digits_to_u64(s: str) -> u64 {
+    let v: u64 = 0
+    for i in 0..s.len() {
+        v = v * 10 + (s.byte(i) - 48).to_u64()
+    }
+    v
+}
+
+fn is_index_key(key: str) -> bool {
+    if !is_digit_str(key) {
+        return false
+    }
+    if key.len() > 1 && key.byte(0) == 48 {
+        return false
+    }
+    key.len() <= 15
+}
+
+/// JavaScript Number::toString applied to a JSON number token.
+fn js_number_from_raw(raw: str) -> str {
+    let neg = raw.len() > 0 && raw.byte(0) == 45
+    let body: str = if neg { "${(std.text.get_view(raw, 1, raw.len()) ?? "")}" } else { raw.clone() }
+    let mant = body
+    let exp: i64 = 0
+    let epos = body.len()
+    for i in 0..body.len() {
+        let b = body.byte(i)
+        if b == 101 || b == 69 {
+            epos = i
+        }
+    }
+    if epos < body.len() {
+        mant = "${std.text.get_view(body, 0, epos) ?? ""}"
+        let es = "${std.text.get_view(body, epos + 1, body.len()) ?? ""}"
+        let eneg = es.len() > 0 && es.byte(0) == 45
+        let start: u64 = if es.len() > 0 && (es.byte(0) == 45 || es.byte(0) == 43) { 1 } else { 0 }
+        let ed = "${std.text.get_view(es, start, es.len()) ?? "0"}"
+        exp = digits_to_u64(ed).to_i64()
+        if eneg {
+            exp = 0 - exp
+        }
+    }
+    let ip = mant
+    let fp = ""
+    for i in 0..mant.len() {
+        if mant.byte(i) == 46 {
+            ip = "${std.text.get_view(mant, 0, i) ?? ""}"
+            fp = "${std.text.get_view(mant, i + 1, mant.len()) ?? ""}"
+        }
+    }
+    let all = "$ip$fp"
+    let lead: u64 = 0
+    while lead < all.len() && all.byte(lead) == 48 {
+        lead = lead + 1
+    }
+    let digits = "${std.text.get_view(all, lead, all.len()) ?? ""}"
+    if digits.len() == 0 {
+        return "0"
+    }
+    let n: i64 = ip.len().to_i64() - lead.to_i64() + exp
+    let end = digits.len()
+    while end > 1 && digits.byte(end - 1) == 48 {
+        end = end - 1
+    }
+    digits = "${std.text.get_view(digits, 0, end) ?? ""}"
+    let k = digits.len().to_i64()
+    let out = ""
+    if k <= n && n <= 21 {
+        out = digits
+        let zeros = n - k
+        for _ in 0..zeros.to_u64() {
+            out.push("0")
+        }
+    } else if 0 < n && n <= 21 {
+        let a = "${std.text.get_view(digits, 0, n.to_u64()) ?? ""}"
+        let b = "${std.text.get_view(digits, n.to_u64(), digits.len()) ?? ""}"
+        out = "$a.$b"
+    } else if 0 - 6 < n && n <= 0 {
+        out = "0."
+        let zeros = 0 - n
+        for _ in 0..zeros.to_u64() {
+            out.push("0")
+        }
+        out.push(digits)
+    } else {
+        let e = n - 1
+        out = "${std.text.get_view(digits, 0, 1) ?? ""}"
+        if k > 1 {
+            let rest = "${std.text.get_view(digits, 1, digits.len()) ?? ""}"
+            out.push(".$rest")
+        }
+        if e >= 0 {
+            out.push("e+$e")
+        } else {
+            let ae = 0 - e
+            out.push("e-$ae")
+        }
+    }
+    if neg {
+        "-$out"
+    } else {
+        out
+    }
+}
+
+fn js_to_string(v: Option<std.json.Value>) -> str {
+    if v is .Some(n) {
+        if n.is_null() {
+            "null"
+        } else if n.is_bool() {
+            if n.as_bool() ?? false { "true" } else { "false" }
+        } else if n.is_number() {
+            let raw = match n {
+                .Number(num) => num.text.clone(),
+                _ => "0",
+            }
+            js_number_from_raw(raw)
+        } else if n.is_str() {
+            n.as_str() ?? ""
+        } else if n.is_array() {
+            let out = ""
+            let first = true
+            for ei in 0..n.len() {
+                let e = at_opt(n, ei) ?? std.json.Value.Null
+                if !first {
+                    out.push(",")
+                }
+                first = false
+                if !e.is_null() {
+                    out.push(js_to_string(.Some(e.clone())))
+                }
+            }
+            out
+        } else {
+            "[object Object]"
+        }
+    } else {
+        "undefined"
+    }
+}
+
+/// JavaScript property access. .None result means undefined.
+fn get_opt(n: std.json.Value, key: str) -> Option<std.json.Value> {
+    try {
+        let g = n.get(key)?
+        .Some(g.clone())
+    } catch {
+        _ => .None,
+    }
+}
+
+fn at_opt(n: std.json.Value, i: u64) -> Option<std.json.Value> {
+    try {
+        let g = n.at(i)?
+        .Some(g.clone())
+    } catch {
+        _ => .None,
+    }
+}
+
+/// JavaScript property access. .None result means undefined.
+fn prop(v: Option<std.json.Value>, key: str) -> Option<std.json.Value> fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_null() {
+            fail Invalid { message: "Cannot read properties of null (reading '$key')" }
+        }
+        if n.is_object() {
+            return get_opt(n, key)
+        }
+        if n.is_array() {
+            if is_index_key(key) {
+                let s = digits_to_u64(key)
+                if s < n.len() {
+                    return at_opt(n, s)
+                }
+            }
+            return .None
+        }
+        return .None
+    }
+    fail Invalid { message: "Cannot read properties of undefined (reading '$key')" }
+}
+
+struct LenVal {
+    defined: bool,
+    value: f64,
+}
+
+/// JavaScript .length of arrays (element count) and strings (UTF-16 units).
+fn js_length(v: Option<std.json.Value>) -> LenVal fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_null() {
+            fail Invalid { message: "Cannot read properties of null (reading 'length')" }
+        }
+        if n.is_array() {
+            return LenVal { defined: true, value: n.len().to_f64() }
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            return LenVal { defined: true, value: utf16_len(s).to_f64() }
+        }
+        return LenVal { defined: false, value: 0.0 }
+    }
+    fail Invalid { message: "Cannot read properties of undefined (reading 'length')" }
+}
+
+fn strict_eq(a: Option<std.json.Value>, b: Option<std.json.Value>) -> bool {
+    if a is .Some(x) {
+        if b is .Some(y) {
+            if x.is_null() || y.is_null() {
+                return x.is_null() && y.is_null()
+            }
+            if x.is_bool() || y.is_bool() {
+                if x.is_bool() && y.is_bool() {
+                    return (x.as_bool() ?? false) == (y.as_bool() ?? false)
+                }
+                return false
+            }
+            if x.is_number() && y.is_number() {
+                let xf = x.as_f64() ?? 0.0
+                let yf = y.as_f64() ?? 0.0
+                return xf == yf
+            }
+            if x.is_str() && y.is_str() {
+                return (x.as_str() ?? "") == (y.as_str() ?? "")
+            }
+            return false
+        }
+        return false
+    }
+    b is .None
+}
+
+fn strict_eq_str(a: Option<std.json.Value>, s: str) -> bool {
+    if a is .Some(x) {
+        if x.is_str() {
+            return (x.as_str() ?? "") == s
+        }
+    }
+    false
+}
+
+fn truthy(v: Option<std.json.Value>) -> bool {
+    if v is .Some(n) {
+        if n.is_null() {
+            return false
+        }
+        if n.is_bool() {
+            return n.as_bool() ?? false
+        }
+        if n.is_number() {
+            let f = n.as_f64() ?? 0.0
+            return !(f == 0.0 || std.f64.is_nan(f))
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            return s.len() > 0
+        }
+        return true
+    }
+    false
+}
+
+fn is_js_trim(c: u32) -> bool {
+    c == 9 || c == 10 || c == 11 || c == 12 || c == 13 || c == 32 || c == 160 || c == 5760 || (c >= 8192 && c <= 8202) || c == 8232 || c == 8233 || c == 8239 || c == 8287 || c == 12288 || c == 65279
+}
+
+fn js_trim(s: str) -> str {
+    let chars: Vec<std.text.Char> = []
+    for c in std.text.chars(s) {
+        chars.push(c)
+    }
+    let start: u64 = 0
+    let end = chars.len()
+    while start < end && is_js_trim(chars[start]) {
+        start = start + 1
+    }
+    while end > start && is_js_trim(chars[end - 1]) {
+        end = end - 1
+    }
+    let out = std.bytes.Bytes.new()
+    for i in start..end {
+        out.push_scalar(chars[i])
+    }
+    out.to_str() ?? ""
+}
+
+fn parse_js_number(s: str) -> f64 {
+    let i: u64 = 0
+    if i < s.len() && (s.byte(i) == 43 || s.byte(i) == 45) {
+        i = i + 1
+    }
+    let digits: u64 = 0
+    while i < s.len() && s.byte(i) >= 48 && s.byte(i) <= 57 {
+        i = i + 1
+        digits = digits + 1
+    }
+    if i < s.len() && s.byte(i) == 46 {
+        i = i + 1
+        while i < s.len() && s.byte(i) >= 48 && s.byte(i) <= 57 {
+            i = i + 1
+            digits = digits + 1
+        }
+    }
+    if digits == 0 {
+        return 0.0 / 0.0
+    }
+    if i < s.len() && (s.byte(i) == 101 || s.byte(i) == 69) {
+        i = i + 1
+        if i < s.len() && (s.byte(i) == 43 || s.byte(i) == 45) {
+            i = i + 1
+        }
+        let ed: u64 = 0
+        while i < s.len() && s.byte(i) >= 48 && s.byte(i) <= 57 {
+            i = i + 1
+            ed = ed + 1
+        }
+        if ed == 0 {
+            return 0.0 / 0.0
+        }
+    }
+    if i != s.len() {
+        return 0.0 / 0.0
+    }
+    std.num.parse_f64(s) ?? (0.0 / 0.0)
+}
+
+fn to_number(v: Option<std.json.Value>) -> f64 {
+    if v is .Some(n) {
+        if n.is_null() {
+            return 0.0
+        }
+        if n.is_bool() {
+            return if n.as_bool() ?? false { 1.0 } else { 0.0 }
+        }
+        if n.is_number() {
+            return n.as_f64() ?? 0.0
+        }
+        if n.is_str() {
+            let s = js_trim(n.as_str() ?? "")
+            if s.len() == 0 {
+                return 0.0
+            }
+            return parse_js_number(s)
+        }
+        if n.is_array() {
+            let t = js_trim(js_to_string(.Some(n.clone())))
+            if t.len() == 0 {
+                return 0.0
+            }
+            return parse_js_number(t)
+        }
+        return 0.0 / 0.0
+    }
+    0.0 / 0.0
+}
+
+fn require_record(value: Option<std.json.Value>, label: str) -> std.json.Value fails { Invalid } {
+    if value is .Some(n) {
+        if n.is_object() {
+            return n.clone()
+        }
+    }
+    fail Invalid { message: "$label must be an object." }
+}
+
+fn require_array(value: Option<std.json.Value>, label: str) -> std.json.Value fails { Invalid } {
+    if value is .Some(n) {
+        if n.is_array() {
+            return n.clone()
+        }
+    }
+    fail Invalid { message: "$label must be an array." }
+}
+
+fn require_string(value: Option<std.json.Value>, label: str) -> str fails { Invalid } {
+    if value is .Some(n) {
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            if utf16_len(s) != 0 {
+                return s
+            }
+        }
+    }
+    fail Invalid { message: "$label must be a non-empty string." }
+}
+
+fn elems_of(n: std.json.Value) -> Vec<std.json.Value> {
+    let out: Vec<std.json.Value> = []
+    for i in 0..n.len() {
+        if at_opt(n, i) is .Some(e) {
+            out.push(move e)
+        }
+    }
+    out
+}
+
+fn index_by_id(values: std.json.Value, label: str) -> std.Map<str, std.json.Value> fails { Invalid } {
+    let index: std.Map<str, std.json.Value> = std.Map.new()
+    for value in elems_of(values) {
+        let vid = require_string(prop(.Some(value.clone()), "id")?, "$label.id")?
+        if index.contains_str(vid) {
+            fail Invalid { message: "$label contains duplicate id $vid." }
+        }
+        index.insert(vid, value.clone())
+    }
+    index
+}
+
+fn assert_tenant(actual: Option<std.json.Value>, expected: str, label: str) -> bool fails { Invalid } {
+    if !strict_eq_str(actual, expected) {
+        fail Invalid { message: "$label crosses the exported tenant boundary." }
+    }
+    true
+}
+
+fn assert_referenced(index: std.Map<str, std.json.Value>, id: Option<std.json.Value>, label: str) -> std.json.Value fails { Invalid } {
+    if id is .Some(n) {
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            if index.lookup_str(s) is .Some(found) {
+                return found
+            }
+        }
+    }
+    let shown = js_to_string(id)
+    fail Invalid { message: "$label references missing id $shown." }
+}
+
+fn is_lower_hex(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 97 && b <= 102)
+}
+
+fn assert_canonical_hash(h: Option<std.json.Value>, label: str) -> bool fails { Invalid } {
+    let ok = false
+    if h is .Some(n) {
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            if s.len() == 71 {
+                ok = true
+                let prefix = "sha256:"
+                for i in 0..7 {
+                    if s.byte(i) != prefix.byte(i) {
+                        ok = false
+                    }
+                }
+                for i in 7..71 {
+                    if !is_lower_hex(s.byte(i)) {
+                        ok = false
+                    }
+                }
+            }
+        }
+    }
+    if !ok {
+        fail Invalid { message: "$label does not contain a canonical SHA-256 hash." }
+    }
+    true
+}
+
+fn normalize_change_summary(value: Option<std.json.Value>) -> str fails { Invalid } {
+    if value is .Some(n) {
+        if !n.is_str() {
+            if n.is_null() {
+                fail Invalid { message: "Cannot read properties of null (reading 'trim')" }
+            }
+            fail Invalid { message: "value.trim is not a function" }
+        }
+        let summary = js_trim(n.as_str() ?? "")
+        let len = utf16_len(summary)
+        if len < 3 || len > 500 {
+            fail Invalid { message: "Document version change summary must be between 3 and 500 characters." }
+        }
+        for c in std.text.chars(summary) {
+            if c < 32 || c == 127 {
+                fail Invalid { message: "Document version change summary cannot contain control characters." }
+            }
+        }
+        return summary
+    }
+    fail Invalid { message: "Cannot read properties of undefined (reading 'trim')" }
+}
+
+fn key2(a: Option<std.json.Value>, b: Option<std.json.Value>) -> str {
+    let x = js_to_string(a)
+    let y = js_to_string(b)
+    "$x:$y"
+}
+
+/// JavaScript iteration over arrays (elements) or strings (code points).
+/// String characters are returned as their string value in .chars.
+struct IterItems {
+    nodes: Vec<std.json.Value>,
+    chars: Vec<str>,
+    from_string: bool,
+}
+
+fn char_to_str(c: u32) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_scalar(c)
+    out.to_str() ?? ""
+}
+
+fn iterate_items(v: Option<std.json.Value>, expr: str) -> IterItems fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_array() {
+            return IterItems { nodes: elems_of(n), chars: [], from_string: false }
+        }
+        if n.is_str() {
+            let chars: Vec<str> = []
+            let s = n.as_str() ?? ""
+            for c in std.text.chars(s) {
+                chars.push(char_to_str(c))
+            }
+            return IterItems { nodes: [], chars: chars, from_string: true }
+        }
+    }
+    if expr == "states" {
+        if v is .Some(n) {
+            let t = kind_name(n)
+            if n.is_null() {
+                fail Invalid { message: "null is not iterable (cannot read property Symbol(Symbol.iterator))" }
+            }
+            if t == "number" || t == "boolean" {
+                let sv = js_to_string(v)
+                fail Invalid { message: "$t $sv is not iterable (cannot read property Symbol(Symbol.iterator))" }
+            }
+            fail Invalid { message: "$t is not iterable (cannot read property Symbol(Symbol.iterator))" }
+        }
+        fail Invalid { message: "undefined is not iterable (cannot read property Symbol(Symbol.iterator))" }
+    }
+    fail Invalid { message: "$expr is not iterable" }
+}
+
+fn str_eq_node(s: str, b: Option<std.json.Value>) -> bool {
+    if b is .Some(y) {
+        if y.is_str() {
+            return (y.as_str() ?? "") == s
+        }
+    }
+    false
+}
+
+/// states.includes(needle) for array or string states.
+fn states_includes(states: Option<std.json.Value>, needle: Option<std.json.Value>) -> bool fails { Invalid } {
+    if states is .Some(n) {
+        if n.is_array() {
+            for e in elems_of(n) {
+                if strict_eq(.Some(e.clone()), needle) {
+                    return true
+                }
+            }
+            return false
+        }
+        if n.is_str() {
+            let hay = n.as_str() ?? ""
+            let nd = js_to_string(needle)
+            if nd.len() == 0 {
+                return true
+            }
+            return std.text.find_sub_in(hay, 0, hay.len(), nd) is .Some(_)
+        }
+        fail Invalid { message: "states.includes is not a function" }
+    }
+    fail Invalid { message: "Cannot read properties of undefined (reading 'includes')" }
+}
+
+fn same_state(a_node: Option<std.json.Value>, a_char: Option<str>, b_node: Option<std.json.Value>, b_char: Option<str>) -> bool {
+    if a_char is .Some(x) {
+        if b_char is .Some(y) {
+            return x == y
+        }
+        return str_eq_node(x, b_node)
+    }
+    if b_char is .Some(y) {
+        return str_eq_node(y, a_node)
+    }
+    strict_eq(a_node, b_node)
+}
+
+fn validate_portable_export(data: std.json.Value) -> bool fails { Invalid } {
+    let tenant = prop(.Some(data.clone()), "tenant")?
+    let tenant_id = require_string(prop(tenant, "id")?, "tenant.id")?
+    require_string(prop(tenant, "name")?, "tenant.name")?
+    require_string(prop(tenant, "slug")?, "tenant.slug")?
+
+    if !strict_eq_str(prop(prop(.Some(data.clone()), "tenantConfiguration")?, "tenantId")?, tenant_id) {
+        fail Invalid { message: "Tenant configuration crosses the exported tenant boundary." }
+    }
+
+    let subjects = index_by_id(require_array(prop(.Some(data.clone()), "identitySubjects")?, "identitySubjects")?, "identitySubjects")?
+    let workspaces = index_by_id(require_array(prop(.Some(data.clone()), "workspaces")?, "workspaces")?, "workspaces")?
+    let documents = index_by_id(require_array(prop(.Some(data.clone()), "documents")?, "documents")?, "documents")?
+    let document_versions = index_by_id(require_array(prop(.Some(data.clone()), "documentVersions")?, "documentVersions")?, "documentVersions")?
+    let templates = index_by_id(require_array(prop(.Some(data.clone()), "templates")?, "templates")?, "templates")?
+    let workflow_instances = index_by_id(require_array(prop(.Some(data.clone()), "workflowInstances")?, "workflowInstances")?, "workflowInstances")?
+
+    let ws_arr = require_array(prop(.Some(data.clone()), "workspaces")?, "workspaces")?
+    for workspace in elems_of(ws_arr) {
+        let wid = shown(prop(.Some(workspace.clone()), "id")?)
+        assert_tenant(prop(.Some(workspace.clone()), "tenantId")?, tenant_id, "workspace $wid")?
+    }
+
+    let active_membership_keys: Vec<str> = []
+    let mem_arr = require_array(prop(.Some(data.clone()), "tenantMemberships")?, "tenantMemberships")?
+    for membership in elems_of(mem_arr) {
+        let mid_tenant = prop(.Some(membership.clone()), "tenantId")?
+        let mid = shown(prop(.Some(membership.clone()), "id")?)
+        assert_tenant(mid_tenant, tenant_id, "membership $mid")?
+        assert_referenced(subjects, prop(.Some(membership.clone()), "subjectId")?, "membership subject")?
+        active_membership_keys.push(key2(prop(.Some(membership.clone()), "tenantId")?, prop(.Some(membership.clone()), "subjectId")?))
+    }
+
+    let rd_arr = require_array(prop(.Some(data.clone()), "roleDefinitions")?, "roleDefinitions")?
+    let role_definitions = index_by_id(rd_arr, "roleDefinitions")?
+    for role in elems_of(rd_arr) {
+        let rid = shown(prop(.Some(role.clone()), "id")?)
+        let rtenant = prop(.Some(role.clone()), "tenantId")?
+        if rtenant is .Some(x) {
+            assert_tenant(rtenant, tenant_id, "role definition $rid")?
+        }
+        let scope = prop(.Some(role.clone()), "scope")?
+        if !(strict_eq_str(scope, "platform") || strict_eq_str(scope, "tenant") || strict_eq_str(scope, "workspace")) {
+            fail Invalid { message: "Role definition $rid has an invalid scope." }
+        }
+        let retired = prop(.Some(role.clone()), "retiredAt")?
+        if retired is .Some(x) {
+            require_string(retired, "role definition $rid retiredAt")?
+            if truthy(prop(.Some(role.clone()), "isSystem")?) || !strict_eq_str(scope, "workspace") || !truthy(prop(.Some(role.clone()), "tenantId")?) {
+                fail Invalid { message: "Only tenant-owned custom workspace roles may be retired ($rid)." }
+            }
+        }
+    }
+
+    let rb_arr = require_array(prop(.Some(data.clone()), "roleBindings")?, "roleBindings")?
+    for binding in elems_of(rb_arr) {
+        let role = assert_referenced(role_definitions, prop(.Some(binding.clone()), "roleDefinitionId")?, "role definition")?
+        assert_referenced(subjects, prop(.Some(binding.clone()), "subjectId")?, "role-binding subject")?
+        let bid = shown(prop(.Some(binding.clone()), "id")?)
+        let rscope = prop(.Some(role.clone()), "scope")?
+        if strict_eq_str(rscope, "platform") {
+            if prop(.Some(binding.clone()), "tenantId")? is .Some(x) {
+                fail Invalid { message: "Platform role binding $bid must be unscoped." }
+            }
+            if prop(.Some(binding.clone()), "workspaceId")? is .Some(x) {
+                fail Invalid { message: "Platform role binding $bid must be unscoped." }
+            }
+            continue
+        }
+        if !truthy(prop(.Some(binding.clone()), "tenantId")?) {
+            fail Invalid { message: "Role binding $bid is missing a tenant scope." }
+        }
+        assert_tenant(prop(.Some(binding.clone()), "tenantId")?, tenant_id, "role binding $bid")?
+        let member = false
+        let want = "$tenant_id:${shown(prop(.Some(binding.clone()), "subjectId")?)}"
+        for k in active_membership_keys {
+            if k == want {
+                member = true
+            }
+        }
+        if !member {
+            fail Invalid { message: "Role binding $bid targets a non-member subject." }
+        }
+        if strict_eq_str(rscope, "workspace") {
+            if !truthy(prop(.Some(binding.clone()), "workspaceId")?) {
+                fail Invalid { message: "Workspace role binding $bid lacks a workspace." }
+            }
+            let workspace = assert_referenced(workspaces, prop(.Some(binding.clone()), "workspaceId")?, "role-binding workspace")?
+            let wid = shown(prop(.Some(workspace.clone()), "id")?)
+            assert_tenant(prop(.Some(workspace.clone()), "tenantId")?, tenant_id, "workspace $wid")?
+        } else if prop(.Some(binding.clone()), "workspaceId")? is .Some(x) {
+            fail Invalid { message: "Tenant role binding $bid must not name a workspace." }
+        }
+    }
+
+    let template_keys: Vec<str> = []
+    let template_vals: Vec<std.json.Value> = []
+    let t_arr = require_array(prop(.Some(data.clone()), "templates")?, "templates")?
+    for template in elems_of(t_arr) {
+        let tid = shown(prop(.Some(template.clone()), "id")?)
+        assert_tenant(prop(.Some(template.clone()), "tenantId")?, tenant_id, "template $tid")?
+        assert_referenced(workspaces, prop(.Some(template.clone()), "workspaceId")?, "template workspace")?
+    }
+
+    let tv_arr = require_array(prop(.Some(data.clone()), "templateVersions")?, "templateVersions")?
+    for version in elems_of(tv_arr) {
+        let vid_tenant = prop(.Some(version.clone()), "tenantId")?
+        let vid = shown(prop(.Some(version.clone()), "id")?)
+        assert_tenant(vid_tenant, tenant_id, "template version $vid")?
+        assert_canonical_hash(prop(.Some(version.clone()), "contentHash")?, "template version $vid")?
+        assert_referenced(templates, prop(.Some(version.clone()), "templateId")?, "template version template")?
+        assert_referenced(subjects, prop(.Some(version.clone()), "createdBySubjectId")?, "template creator")?
+        let k = key2(prop(.Some(version.clone()), "templateId")?, prop(.Some(version.clone()), "versionNumber")?)
+        let replaced = false
+        for i in 0..template_keys.len() {
+            if template_keys[i] == k {
+                template_vals[i] = version.clone()
+                replaced = true
+            }
+        }
+        if !replaced {
+            template_keys.push(k)
+            template_vals.push(version.clone())
+        }
+    }
+
+    let d_arr = require_array(prop(.Some(data.clone()), "documents")?, "documents")?
+    for document in elems_of(d_arr) {
+        let did = shown(prop(.Some(document.clone()), "id")?)
+        assert_tenant(prop(.Some(document.clone()), "tenantId")?, tenant_id, "document $did")?
+        assert_referenced(workspaces, prop(.Some(document.clone()), "workspaceId")?, "document workspace")?
+        if strict_eq_str(prop(.Some(document.clone()), "templateProvenance")?, "approved_template") {
+            let stv = prop(.Some(document.clone()), "sourceTemplateVersion")?
+            if !truthy(prop(.Some(document.clone()), "sourceTemplateId")?) || stv is .None || !truthy(prop(.Some(document.clone()), "sourceTemplateHash")?) {
+                fail Invalid { message: "Document $did has incomplete template provenance." }
+            }
+            let k = key2(prop(.Some(document.clone()), "sourceTemplateId")?, stv)
+            let found = false
+            let matches = false
+            for i in 0..template_keys.len() {
+                if template_keys[i] == k {
+                    found = true
+                    if strict_eq(prop(.Some(template_vals[i].clone()), "contentHash")?, prop(.Some(document.clone()), "sourceTemplateHash")?) {
+                        matches = true
+                    }
+                }
+            }
+            if !found || !matches {
+                fail Invalid { message: "Document $did template provenance does not match." }
+            }
+        } else if prop(.Some(document.clone()), "sourceTemplateId")? is .Some(x) {
+            fail Invalid { message: "Document $did carries unexpected template references." }
+        } else if prop(.Some(document.clone()), "sourceTemplateVersion")? is .Some(x) {
+            fail Invalid { message: "Document $did carries unexpected template references." }
+        } else if prop(.Some(document.clone()), "sourceTemplateHash")? is .Some(x) {
+            fail Invalid { message: "Document $did carries unexpected template references." }
+        }
+    }
+
+    let dv_arr = require_array(prop(.Some(data.clone()), "documentVersions")?, "documentVersions")?
+    for version in elems_of(dv_arr) {
+        let vid = shown(prop(.Some(version.clone()), "id")?)
+        assert_tenant(prop(.Some(version.clone()), "tenantId")?, tenant_id, "document version $vid")?
+        assert_canonical_hash(prop(.Some(version.clone()), "contentHash")?, "document version $vid")?
+        assert_referenced(documents, prop(.Some(version.clone()), "documentId")?, "document version document")?
+        assert_referenced(subjects, prop(.Some(version.clone()), "createdBySubjectId")?, "document creator")?
+        let cs = prop(.Some(version.clone()), "changeSummary")?
+        if cs is .Some(x) {
+            normalize_change_summary(cs)?
+        }
+    }
+
+    for document in elems_of(d_arr) {
+        let did = shown(prop(.Some(document.clone()), "id")?)
+        if truthy(prop(.Some(document.clone()), "currentVersionId")?) {
+            let version = assert_referenced(document_versions, prop(.Some(document.clone()), "currentVersionId")?, "current document version")?
+            if !strict_eq(prop(.Some(version.clone()), "documentId")?, prop(.Some(document.clone()), "id")?) || !strict_eq_str(prop(.Some(version.clone()), "tenantId")?, tenant_id) {
+                fail Invalid { message: "Document $did current version crosses a boundary." }
+            }
+        }
+    }
+
+    let wf_keys: Vec<str> = []
+    let wf_vals: Vec<std.json.Value> = []
+    let wd_arr = require_array(prop(.Some(data.clone()), "workflowDefinitions")?, "workflowDefinitions")?
+    for definition in elems_of(wd_arr) {
+        let fid_tenant = prop(.Some(definition.clone()), "tenantId")?
+        let fid = shown(prop(.Some(definition.clone()), "id")?)
+        assert_tenant(fid_tenant, tenant_id, "workflow definition $fid")?
+        let states = prop(.Some(definition.clone()), "states")?
+        let sl = js_length(states)?
+        if to_number(prop(.Some(definition.clone()), "version")?) < 1.0 || (sl.defined && sl.value == 0.0) {
+            fail Invalid { message: "Workflow definition $fid is structurally invalid." }
+        }
+        let items = iterate_items(states, "states")?
+        let distinct: u64 = 0
+        if items.from_string {
+            for i in 0..items.chars.len() {
+                let seen = false
+                for j in 0..i {
+                    if items.chars[j] == items.chars[i] {
+                        seen = true
+                    }
+                }
+                if !seen {
+                    distinct = distinct + 1
+                }
+            }
+        } else {
+            for i in 0..items.nodes.len() {
+                let seen = false
+                for j in 0..i {
+                    if strict_eq(.Some(items.nodes[j].clone()), .Some(items.nodes[i].clone())) {
+                        seen = true
+                    }
+                }
+                if !seen {
+                    distinct = distinct + 1
+                }
+            }
+        }
+        if !sl.defined || distinct.to_f64() != sl.value {
+            fail Invalid { message: "Workflow definition $fid has duplicate states." }
+        }
+        let transitions = iterate_items(prop(.Some(definition.clone()), "transitions")?, "definition.transitions")?
+        if transitions.from_string {
+            if transitions.chars.len() > 0 {
+                fail Invalid { message: "Workflow definition $fid has a transition to an undefined state." }
+            }
+        } else {
+            for transition in transitions.nodes {
+                let from_ok = states_includes(states, prop(.Some(transition.clone()), "from")?)?
+                let to_ok = states_includes(states, prop(.Some(transition.clone()), "to")?)?
+                if !from_ok || !to_ok {
+                    fail Invalid { message: "Workflow definition $fid has a transition to an undefined state." }
+                }
+            }
+        }
+        let k = key2(prop(.Some(definition.clone()), "id")?, prop(.Some(definition.clone()), "version")?)
+        let replaced = false
+        for i in 0..wf_keys.len() {
+            if wf_keys[i] == k {
+                wf_vals[i] = definition.clone()
+                replaced = true
+            }
+        }
+        if !replaced {
+            wf_keys.push(k)
+            wf_vals.push(definition.clone())
+        }
+    }
+
+    let lc_keys: Vec<str> = []
+    let lc_vals: Vec<std.json.Value> = []
+    let lcs = prop(.Some(data.clone()), "workflowDefinitionLifecycles")?
+    if lcs is .Some(lc_node) {
+        for lifecycle in elems_of(lc_node) {
+            let lid_tenant = prop(.Some(lifecycle.clone()), "tenantId")?
+            let lid = shown(prop(.Some(lifecycle.clone()), "workflowDefinitionId")?)
+            assert_tenant(lid_tenant, tenant_id, "workflow lifecycle $lid")?
+            let key = key2(prop(.Some(lifecycle.clone()), "workflowDefinitionId")?, prop(.Some(lifecycle.clone()), "workflowDefinitionVersion")?)
+            if !vec_has(wf_keys, key) {
+                fail Invalid { message: "Workflow lifecycle $key references a missing workflow definition version." }
+            }
+            if vec_has(lc_keys, key) {
+                fail Invalid { message: "Workflow lifecycle contains duplicate version $key." }
+            }
+            let ls = prop(.Some(lifecycle.clone()), "lifecycleState")?
+            if !(strict_eq_str(ls, "active") || strict_eq_str(ls, "deprecated") || strict_eq_str(ls, "retired")) {
+                fail Invalid { message: "Workflow lifecycle $key has an invalid state." }
+            }
+            require_string(prop(.Some(lifecycle.clone()), "changedAt")?, "workflow lifecycle $key changedAt")?
+            let actor = prop(.Some(lifecycle.clone()), "changedBySubjectId")?
+            if actor is .Some(x) {
+                assert_referenced(subjects, actor, "workflow lifecycle actor")?
+            }
+            lc_keys.push(key)
+            lc_vals.push(lifecycle.clone())
+        }
+        if lc_keys.len() != wf_keys.len() {
+            fail Invalid { message: "Workflow lifecycle export must contain exactly one record per workflow definition version." }
+        }
+    }
+
+    let assigns: Vec<std.json.Value> = []
+    let asg = prop(.Some(data.clone()), "workspaceWorkflowAssignments")?
+    if asg is .Some(a_node) {
+        assigns = elems_of(a_node)
+    }
+    for assignment in assigns {
+        let aw_tenant = prop(.Some(assignment.clone()), "tenantId")?
+        let aw = shown(prop(.Some(assignment.clone()), "workspaceId")?)
+        assert_tenant(aw_tenant, tenant_id, "workspace workflow assignment $aw")?
+        let workspace = assert_referenced(workspaces, prop(.Some(assignment.clone()), "workspaceId")?, "workspace workflow assignment workspace")?
+        assert_tenant(prop(.Some(workspace.clone()), "tenantId")?, tenant_id, "workspace workflow assignment $aw")?
+        let ak = key2(prop(.Some(assignment.clone()), "workflowDefinitionId")?, prop(.Some(assignment.clone()), "workflowDefinitionVersion")?)
+        if !vec_has(wf_keys, ak) {
+            fail Invalid { message: "Workspace workflow assignment $aw references a missing workflow definition version." }
+        }
+        for i in 0..lc_keys.len() {
+            if lc_keys[i] == ak {
+                if strict_eq_str(prop(.Some(lc_vals[i].clone()), "lifecycleState")?, "retired") {
+                    fail Invalid { message: "Workspace workflow assignment $aw references a retired workflow version." }
+                }
+            }
+        }
+        assert_referenced(subjects, prop(.Some(assignment.clone()), "createdBySubjectId")?, "workspace workflow assignment creator")?
+        assert_referenced(subjects, prop(.Some(assignment.clone()), "updatedBySubjectId")?, "workspace workflow assignment updater")?
+    }
+
+    let default_keys: Vec<str> = []
+    for assignment in assigns {
+        if !truthy(prop(.Some(assignment.clone()), "isDefault")?) {
+            continue
+        }
+        let aw = shown(prop(.Some(assignment.clone()), "workspaceId")?)
+        if vec_has(default_keys, aw) {
+            fail Invalid { message: "Workspace $aw has more than one default workflow in the export." }
+        }
+        default_keys.push(aw)
+    }
+
+    let wi_arr = require_array(prop(.Some(data.clone()), "workflowInstances")?, "workflowInstances")?
+    for instance in elems_of(wi_arr) {
+        let iid = shown(prop(.Some(instance.clone()), "id")?)
+        assert_tenant(prop(.Some(instance.clone()), "tenantId")?, tenant_id, "workflow instance $iid")?
+        let version = assert_referenced(document_versions, prop(.Some(instance.clone()), "documentVersionId")?, "workflow document version")?
+        if !strict_eq(prop(.Some(version.clone()), "documentId")?, prop(.Some(instance.clone()), "documentId")?) {
+            fail Invalid { message: "Workflow instance $iid references mismatched document data." }
+        }
+        let ik = key2(prop(.Some(instance.clone()), "workflowDefinitionId")?, prop(.Some(instance.clone()), "workflowDefinitionVersion")?)
+        let bound = false
+        for i in 0..wf_keys.len() {
+            if wf_keys[i] == ik {
+                if states_includes(prop(.Some(wf_vals[i].clone()), "states")?, prop(.Some(instance.clone()), "state")?)? {
+                    bound = true
+                }
+            }
+        }
+        if !bound {
+            fail Invalid { message: "Workflow instance $iid is not bound to a valid definition state." }
+        }
+    }
+
+    let rv_arr = require_array(prop(.Some(data.clone()), "reviews")?, "reviews")?
+    for review in elems_of(rv_arr) {
+        let rid_tenant = prop(.Some(review.clone()), "tenantId")?
+        let rid = shown(prop(.Some(review.clone()), "id")?)
+        assert_tenant(rid_tenant, tenant_id, "review $rid")?
+        let instance = assert_referenced(workflow_instances, prop(.Some(review.clone()), "workflowInstanceId")?, "review workflow instance")?
+        if !strict_eq(prop(.Some(instance.clone()), "documentVersionId")?, prop(.Some(review.clone()), "documentVersionId")?) {
+            fail Invalid { message: "Review $rid references the wrong document version." }
+        }
+        assert_referenced(subjects, prop(.Some(review.clone()), "actorSubjectId")?, "review actor")?
+    }
+
+    let ap_arr = require_array(prop(.Some(data.clone()), "approvals")?, "approvals")?
+    for approval in elems_of(ap_arr) {
+        let aid_tenant = prop(.Some(approval.clone()), "tenantId")?
+        let aid = shown(prop(.Some(approval.clone()), "id")?)
+        assert_tenant(aid_tenant, tenant_id, "approval $aid")?
+        assert_canonical_hash(prop(.Some(approval.clone()), "contentHash")?, "approval $aid")?
+        let version = assert_referenced(document_versions, prop(.Some(approval.clone()), "documentVersionId")?, "approval document version")?
+        let instance = assert_referenced(workflow_instances, prop(.Some(approval.clone()), "workflowInstanceId")?, "approval workflow instance")?
+        assert_referenced(subjects, prop(.Some(approval.clone()), "actorSubjectId")?, "approval actor")?
+        if !strict_eq(prop(.Some(version.clone()), "documentId")?, prop(.Some(approval.clone()), "documentId")?)
+            || !strict_eq(prop(.Some(version.clone()), "contentHash")?, prop(.Some(approval.clone()), "contentHash")?)
+            || !strict_eq(prop(.Some(instance.clone()), "documentVersionId")?, prop(.Some(approval.clone()), "documentVersionId")?)
+            || !strict_eq(prop(.Some(instance.clone()), "workflowDefinitionId")?, prop(.Some(approval.clone()), "workflowDefinitionId")?)
+            || !strict_eq(prop(.Some(instance.clone()), "workflowDefinitionVersion")?, prop(.Some(approval.clone()), "workflowDefinitionVersion")?) {
+            fail Invalid { message: "Approval $aid does not bind exact evidence." }
+        }
+    }
+
+    let ae_arr = require_array(prop(.Some(data.clone()), "auditEvents")?, "auditEvents")?
+    for event in elems_of(ae_arr) {
+        let eid_tenant = prop(.Some(event.clone()), "tenantId")?
+        let eid = shown(prop(.Some(event.clone()), "id")?)
+        assert_tenant(eid_tenant, tenant_id, "audit event $eid")?
+        assert_referenced(workspaces, prop(.Some(event.clone()), "workspaceId")?, "audit workspace")?
+        assert_referenced(subjects, prop(.Some(event.clone()), "actorSubjectId")?, "audit actor")?
+    }
+    true
+}
+
+fn shown(v: Option<std.json.Value>) -> str {
+    js_to_string(v)
+}
+
+fn vec_has(xs: Vec<str>, k: str) -> bool {
+    for x in xs {
+        if x == k {
+            return true
+        }
+    }
+    false
+}
+
+
+fn parse_and_validate(root: std.json.Value) -> bool fails { Invalid } {
+    require_record(.Some(root.clone()), "export")?
+    let f = get_opt(root, "format")
+    let v = get_opt(root, "version")
+    let format_ok = strict_eq_str(f, "ldw.document-control.export")
+    let version_ok = false
+    if v is .Some(n) {
+        if n.is_number() {
+            let x = n.as_f64() ?? 0.0
+            version_ok = x == 1.0
+        }
+    }
+    if !format_ok || !version_ok {
+        fail Invalid { message: "Unsupported document-control export format or version." }
+    }
+    require_string(get_opt(root, "exportedAt"), "exportedAt")?
+    require_record(get_opt(root, "tenant"), "tenant")?
+    require_record(get_opt(root, "tenantConfiguration"), "tenantConfiguration")?
+    let array_fields = [
+        "identitySubjects",
+        "tenantMemberships",
+        "workspaces",
+        "roleDefinitions",
+        "roleBindings",
+        "documents",
+        "documentVersions",
+        "templates",
+        "templateVersions",
+        "workflowDefinitions",
+        "workflowInstances",
+        "reviews",
+        "approvals",
+        "auditEvents",
+    ]
+    for field in array_fields {
+        require_array(get_opt(root, field), field)?
+    }
+    if get_opt(root, "workflowDefinitionLifecycles") is .Some(x) {
+        require_array(.Some(x.clone()), "workflowDefinitionLifecycles")?
+    }
+    if get_opt(root, "workspaceWorkflowAssignments") is .Some(x) {
+        require_array(.Some(x.clone()), "workspaceWorkflowAssignments")?
+    }
+    validate_portable_export(root)?
+}
+
+pub fn validate(text: str) -> Report fails { std.json.Bad } {
+    let root = std.json.Value.parse(text)?
+    let fmt: Option<str> = if root.is_object() {
+        if get_opt(root, "format") is .Some(f) {
+            if f.is_str() { f.as_str() } else { .None }
+        } else {
+            .None
+        }
+    } else {
+        .None
+    }
+    let errs: Vec<str> = []
+    try {
+        parse_and_validate(root)?
+    } catch {
+        Invalid { message } => {
+            errs.push(move message)
+            false
+        },
+    }
+    Report { format: fmt, errors: errs }
+}
+
+pub fn is_valid(r: Report) -> bool {
+    r.errors.is_empty()
+}
+
+fn json_escape(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(34)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34 {
+            out.push_str("\\\"")
+        } else if b == 92 {
+            out.push_str("\\\\")
+        } else if b == 10 {
+            out.push_str("\\n")
+        } else if b == 13 {
+            out.push_str("\\r")
+        } else if b == 9 {
+            out.push_str("\\t")
+        } else if b < 32 {
+            let hex = "0123456789abcdef"
+            out.push_str("\\u00")
+            out.push_byte(hex.byte((b / 16).to_u64()))
+            out.push_byte(hex.byte((b % 16).to_u64()))
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34)
+    out.to_str() ?? "\"\""
+}
+
+pub fn summary_json(r: Report) -> str {
+    let valid_str = if r.errors.is_empty() { "true" } else { "false" }
+    let fmt_str = if r.format is .Some(s) {
+        json_escape(s)
+    } else {
+        "null"
+    }
+    let err_len = r.errors.len()
+    let out = "{\"valid\":$valid_str,\"format\":$fmt_str,\"error_count\":$err_len,\"errors\":["
+    for i in 0..r.errors.len() {
+        if i > 0 {
+            out.push(",")
+        }
+        out.push(json_escape(r.errors[i]))
+    }
+    out.push("]}\n")
+    out
+}
+
+pub fn summary_human(r: Report, source: str) -> str {
+    let out = "dc-export-validator: $source\n"
+    let f_label = if r.format is .Some(s) { s } else { "<unknown>" }
+    let err_len = r.errors.len()
+    out.push("format: $f_label\n")
+    out.push("errors: $err_len\n")
+    for e in r.errors {
+        out.push("  - $e\n")
+    }
+    out.push(if is_valid(r) { "result: VALID\n" } else { "result: INVALID\n" })
+    out
+}
+
+/// Usage: dc-export-validator [--json] [FILE|-] (stdin when omitted). Exit 0 valid, 1 invalid, 2 error.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let json_mode = false
+        let file_arg: Option<str> = .None
+        for a in args {
+            if a == "--json" {
+                json_mode = true
+            } else if file_arg is .None {
+                file_arg = .Some(a.clone())
+            }
+        }
+        let from_stdin = if file_arg is .Some(f) { f == "-" } else { true }
+        let source = if from_stdin {
+            "<stdin>"
+        } else if file_arg is .Some(f) {
+            f
+        } else {
+            "<stdin>"
+        }
+        let text = try {
+            if from_stdin {
+                std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            } else {
+                std.sys.Fs.read_text(source)?
+            }
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("dc-export-validator: cannot read $source")
+                return 2
+            },
+        }
+        let rep = try {
+            validate(text)?
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("dc-export-validator: invalid JSON in $source")
+                return 2
+            },
+        }
+        let rendered = if json_mode {
+            summary_json(rep)
+        } else {
+            summary_human(rep, source)
+        }
+        try {
+            std.sys.Stdio.write_out(rendered)?
+        } catch {
+            _ => {
+                return 2
+            },
+        }
+        if is_valid(rep) { 0 } else { 1 }
+    }
+}
+
+fn fixture(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text("fixtures/$name")?
+}
+
+test "synthetic export and additive workflow configuration validate" {
+    provide { std.sys.Host } {
+        let r = validate(fixture("valid-synthetic-export.json")?)?
+        assert is_valid(r)
+        assert r.format is .Some(f) && f == "ldw.document-control.export"
+        let lc = validate(fixture("valid-with-lifecycle-and-assignments.json")?)?
+        assert is_valid(lc)
+        let legacy = validate(fixture("valid-legacy-v1-without-workflow-config.json")?)?
+        assert is_valid(legacy)
+    }
+}
+
+test "unsupported version and missing top-level collection are rejected" {
+    provide { std.sys.Host } {
+        let v = validate(fixture("invalid-unsupported-version.json")?)?
+        assert !is_valid(v)
+        assert v.errors.len() == 1
+        assert v.errors[0] == "Unsupported document-control export format or version."
+        let m = validate(fixture("invalid-missing-reviews.json")?)?
+        assert !is_valid(m)
+        assert m.errors[0] == "reviews must be an array."
+    }
+}
+
+test "tenant boundary and duplicate ids are rejected" {
+    provide { std.sys.Host } {
+        let t = validate(fixture("invalid-cross-tenant-workspace.json")?)?
+        assert t.errors[0] == "workspace workspace-operations crosses the exported tenant boundary."
+        let d = validate(fixture("invalid-duplicate-subject-id.json")?)?
+        assert d.errors[0] == "identitySubjects contains duplicate id subject-demo-author."
+    }
+}
+
+test "approval exact-evidence binding and canonical hashes are enforced" {
+    provide { std.sys.Host } {
+        let a = validate(fixture("invalid-approval-hash-mismatch.json")?)?
+        assert a.errors[0] == "Approval approval-version-1 does not bind exact evidence."
+        let h = validate(fixture("invalid-noncanonical-document-hash.json")?)?
+        assert h.errors[0] == "document version version-harbor-opening-1 does not contain a canonical SHA-256 hash."
+        let p = validate(fixture("invalid-template-provenance-mismatch.json")?)?
+        assert p.errors[0] == "Document document-harbor-opening template provenance does not match."
+    }
+}
+
+test "workflow lifecycle and assignment integrity are enforced" {
+    provide { std.sys.Host } {
+        let a = validate(fixture("invalid-assignment-missing-definition.json")?)?
+        assert a.errors[0] == "Workspace workflow assignment workspace-operations references a missing workflow definition version."
+        let r = validate(fixture("invalid-assignment-retired-workflow.json")?)?
+        assert r.errors[0] == "Workspace workflow assignment workspace-operations references a retired workflow version."
+        let l = validate(fixture("invalid-lifecycle-cross-tenant.json")?)?
+        assert l.errors[0] == "workflow lifecycle workflow-standard-review crosses the exported tenant boundary."
+    }
+}
+
+test "json summary is deterministic and malformed JSON fails" {
+    provide { std.sys.Host } {
+        let r = validate(fixture("invalid-unsupported-version.json")?)?
+        let expected = "{\"valid\":false,\"format\":\"ldw.document-control.export\",\"error_count\":1,\"errors\":[\"Unsupported document-control export format or version.\"]}\n"
+        assert summary_json(r) == expected
+        let root = validate("[]")?
+        assert root.errors[0] == "export must be an object."
+        assert root.format is .None
+    }
+    let malformed = try {
+        let _ = validate("{not json")?
+        false
+    } catch {
+        _ => true,
+    }
+    assert malformed
+}

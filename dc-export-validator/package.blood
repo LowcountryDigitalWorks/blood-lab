@@ -1,0 +1,5 @@
+Package {
+    name: "dc_export_validator"
+    version: "0.1.0"
+    entry: "dc_export_validator.main"
+}
