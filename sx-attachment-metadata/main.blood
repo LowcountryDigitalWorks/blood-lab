@@ -1,0 +1,1535 @@
+namespace sx_attachment_metadata
+/// Non-production shadow differential port of the deterministic attachment
+/// rules in LowcountryDigitalWorks/secure-exchange src/domain/attachment.ts
+/// (validateAttachmentFilePolicy, normalizeDeclaredAttachmentMetadata,
+/// safeFilename, extensionFromFilename, validateAttachment,
+/// applyAttachmentScanResult, requireAttachmentRetrievable) at commit
+/// 1fe74deeb4c346872070e2a4c75ec4e824d191fc.
+///
+/// Input is a JSON request envelope with an "operation" member:
+///   normalize | policy | attachment | scan | retrieve
+/// (full TypeScript function names are accepted as aliases).
+/// JavaScript semantics are emulated: .None means undefined, property access
+/// on null/undefined/primitives, UTF-16 string length, trim, toLowerCase
+/// (including U+0130 and Final_Sigma), iteration, includes, Number.isSafeInteger,
+/// Set uniqueness, and V8 TypeError messages.
+struct Invalid {
+    message: str,
+    code: Option<str>,
+}
+
+fn derr(code: str, message: str) -> Invalid {
+    Invalid { message: message.clone(), code: .Some(code.clone()) }
+}
+
+fn terr(message: str) -> Invalid {
+    Invalid { message: message.clone(), code: .None }
+}
+
+pub struct Report {
+    pub valid: bool,
+    pub operation: Option<str>,
+    pub safe_filename: Option<str>,
+    pub normalized: Option<std.json.Value>,
+    pub result: Option<std.json.Value>,
+    pub error_code: Option<str>,
+    pub errors: Vec<str>,
+}
+
+// ---------------------------------------------------------------- JSON access
+
+fn kind_name(n: std.json.Value) -> str {
+    if n.is_null() {
+        "null"
+    } else if n.is_bool() {
+        "boolean"
+    } else if n.is_number() {
+        "number"
+    } else if n.is_str() {
+        "string"
+    } else {
+        "object"
+    }
+}
+
+fn utf16_len(s: str) -> u64 {
+    let n: u64 = 0
+    for c in std.text.chars(s) {
+        if c > 65535 {
+            n = n + 2
+        } else {
+            n = n + 1
+        }
+    }
+    n
+}
+
+fn view(s: str, from: u64, to: u64) -> str {
+    "${std.text.get_view(s, from, to) ?? ""}"
+}
+
+fn is_digit_str(s: str) -> bool {
+    if s.len() == 0 {
+        return false
+    }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 {
+            return false
+        }
+    }
+    true
+}
+
+fn digits_to_u64(s: str) -> u64 {
+    let v: u64 = 0
+    for i in 0..s.len() {
+        v = v * 10 + (s.byte(i) - 48).to_u64()
+    }
+    v
+}
+
+fn raw_number(n: std.json.Value) -> str {
+    match n {
+        .Number(num) => num.text.clone(),
+        _ => "0",
+    }
+}
+
+/// JavaScript Number::toString applied to a JSON number token.
+fn js_number_from_raw(raw: str) -> str {
+    let neg = raw.len() > 0 && raw.byte(0) == 45
+    let body: str = if neg { view(raw, 1, raw.len()) } else { raw.clone() }
+    let mant = body.clone()
+    let exp: i64 = 0
+    let epos = body.len()
+    for i in 0..body.len() {
+        let b = body.byte(i)
+        if b == 101 || b == 69 {
+            epos = i
+        }
+    }
+    if epos < body.len() {
+        mant = view(body, 0, epos)
+        let es = view(body, epos + 1, body.len())
+        let eneg = es.len() > 0 && es.byte(0) == 45
+        let start: u64 = if es.len() > 0 && (es.byte(0) == 45 || es.byte(0) == 43) { 1 } else { 0 }
+        let ed = view(es, start, es.len())
+        exp = digits_to_u64(ed).to_i64()
+        if eneg {
+            exp = 0 - exp
+        }
+    }
+    let ip = mant.clone()
+    let fp = ""
+    for i in 0..mant.len() {
+        if mant.byte(i) == 46 {
+            ip = view(mant, 0, i)
+            fp = view(mant, i + 1, mant.len())
+        }
+    }
+    let all = "$ip$fp"
+    let lead: u64 = 0
+    while lead < all.len() && all.byte(lead) == 48 {
+        lead = lead + 1
+    }
+    let digits = view(all, lead, all.len())
+    if digits.len() == 0 {
+        return "0"
+    }
+    let n: i64 = ip.len().to_i64() - lead.to_i64() + exp
+    let end = digits.len()
+    while end > 1 && digits.byte(end - 1) == 48 {
+        end = end - 1
+    }
+    digits = view(digits, 0, end)
+    let k = digits.len().to_i64()
+    let out = ""
+    if k <= n && n <= 21 {
+        out = digits
+        let zeros = n - k
+        for _ in 0..zeros.to_u64() {
+            out.push("0")
+        }
+    } else if 0 < n && n <= 21 {
+        let a = view(digits, 0, n.to_u64())
+        let b = view(digits, n.to_u64(), digits.len())
+        out = "$a.$b"
+    } else if 0 - 6 < n && n <= 0 {
+        out = "0."
+        let zeros = 0 - n
+        for _ in 0..zeros.to_u64() {
+            out.push("0")
+        }
+        out.push(digits)
+    } else {
+        let e = n - 1
+        out = view(digits, 0, 1)
+        if k > 1 {
+            let rest = view(digits, 1, digits.len())
+            out.push(".$rest")
+        }
+        if e >= 0 {
+            out.push("e+$e")
+        } else {
+            let ae = 0 - e
+            out.push("e-$ae")
+        }
+    }
+    if neg {
+        "-$out"
+    } else {
+        out
+    }
+}
+
+/// Numeric value as JavaScript sees it. The Blood parser reports overflow
+/// (Infinity in JavaScript) as 0.0, so recover it from the raw token.
+fn js_f64(n: std.json.Value) -> f64 {
+    let f = n.as_f64() ?? 0.0
+    if f != 0.0 {
+        return f
+    }
+    let raw = raw_number(n)
+    let has_nonzero = false
+    for i in 0..raw.len() {
+        let b = raw.byte(i)
+        if b >= 49 && b <= 57 {
+            has_nonzero = true
+        }
+    }
+    if !has_nonzero {
+        return f
+    }
+    // exponent of the leading significant digit
+    let neg = raw.byte(0) == 45
+    let start: u64 = if neg { 1 } else { 0 }
+    let epos = raw.len()
+    for i in start..raw.len() {
+        let b = raw.byte(i)
+        if b == 101 || b == 69 {
+            epos = i
+        }
+    }
+    let mant = view(raw, start, epos)
+    let exp: i64 = 0
+    if epos < raw.len() {
+        let es = view(raw, epos + 1, raw.len())
+        let eneg = es.len() > 0 && es.byte(0) == 45
+        let s2: u64 = if es.len() > 0 && (es.byte(0) == 45 || es.byte(0) == 43) { 1 } else { 0 }
+        exp = digits_to_u64(view(es, s2, es.len())).to_i64()
+        if eneg {
+            exp = 0 - exp
+        }
+    }
+    let ip = mant.clone()
+    for i in 0..mant.len() {
+        if mant.byte(i) == 46 {
+            ip = view(mant, 0, i)
+        }
+    }
+    let ip_sig = ip
+    let lead: u64 = 0
+    while lead < ip_sig.len() && ip_sig.byte(lead) == 48 {
+        lead = lead + 1
+    }
+    let lead_exp: i64 = 0
+    if lead < ip_sig.len() {
+        lead_exp = (ip_sig.len() - lead).to_i64() - 1 + exp
+    } else {
+        let frac = view(mant, ip.len(), mant.len())
+        let fl: u64 = 0
+        if frac.len() > 0 && frac.byte(0) == 46 {
+            let fd = view(frac, 1, frac.len())
+            while fl < fd.len() && fd.byte(fl) == 48 {
+                fl = fl + 1
+            }
+            lead_exp = 0 - fl.to_i64() - 1 + exp
+        }
+    }
+    if lead_exp >= 16 {
+        if neg { 0.0 - (1.0 / 0.0) } else { 1.0 / 0.0 }
+    } else {
+        0.0
+    }
+}
+
+fn js_to_string(v: Option<std.json.Value>) -> str {
+    if v is .Some(n) {
+        if n.is_null() {
+            "null"
+        } else if n.is_bool() {
+            if n.as_bool() ?? false { "true" } else { "false" }
+        } else if n.is_number() {
+            js_number_from_raw(raw_number(n))
+        } else if n.is_str() {
+            n.as_str() ?? ""
+        } else if n.is_array() {
+            let out = ""
+            for ei in 0..n.len() {
+                if ei > 0 {
+                    out.push(",")
+                }
+                if at_opt(n, ei) is .Some(e) {
+                    if !e.is_null() {
+                        out.push(js_to_string(.Some(e.clone())))
+                    }
+                }
+            }
+            out
+        } else {
+            "[object Object]"
+        }
+    } else {
+        "undefined"
+    }
+}
+
+/// JavaScript property access. .None result means undefined.
+fn get_opt(n: std.json.Value, key: str) -> Option<std.json.Value> {
+    try {
+        let g = n.get(key)?
+        .Some(g.clone())
+    } catch {
+        _ => .None,
+    }
+}
+
+fn at_opt(n: std.json.Value, i: u64) -> Option<std.json.Value> {
+    try {
+        let g = n.at(i)?
+        .Some(g.clone())
+    } catch {
+        _ => .None,
+    }
+}
+
+fn is_index_key(key: str) -> bool {
+    if !is_digit_str(key) {
+        return false
+    }
+    if key.len() > 1 && key.byte(0) == 48 {
+        return false
+    }
+    key.len() <= 15
+}
+
+fn char_to_str(c: u32) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_scalar(c)
+    out.to_str() ?? ""
+}
+
+/// JavaScript property access v[key]. .None means undefined.
+fn get_prop(v: Option<std.json.Value>, key: str) -> Option<std.json.Value> fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_null() {
+            fail terr("Cannot read properties of null (reading '$key')")
+        }
+        if n.is_object() {
+            return get_opt(n, key)
+        }
+        if n.is_array() {
+            if key == "length" {
+                return .Some(std.json.Value.from_u64(n.len()))
+            }
+            if is_index_key(key) {
+                let s = digits_to_u64(key)
+                if s < n.len() {
+                    return at_opt(n, s)
+                }
+            }
+            return .None
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            if key == "length" {
+                return .Some(std.json.Value.from_u64(utf16_len(s)))
+            }
+            if is_index_key(key) {
+                let idx = digits_to_u64(key)
+                let units: Vec<std.text.Char> = []
+                for c in std.text.chars(s) {
+                    if c > 65535 {
+                        let x = c - 65536
+                        let hi: std.text.Char = std.text.Char(55296 + x / 1024)
+                        units.push(hi)
+                        let lo: std.text.Char = std.text.Char(56320 + x % 1024)
+                        units.push(lo)
+                    } else {
+                        units.push(c)
+                    }
+                }
+                if idx < units.len() {
+                    let u = units[idx]
+                    if u >= 55296 && u <= 57343 {
+                        return .Some(std.json.Value.Str { value: "\u{FFFD}" })
+                    }
+                    return .Some(std.json.Value.Str { value: char_to_str(u) })
+                }
+            }
+            return .None
+        }
+        return .None
+    }
+    fail terr("Cannot read properties of undefined (reading '$key')")
+}
+
+struct LenVal {
+    defined: bool,
+    value: f64,
+}
+
+/// JavaScript .length of arrays (element count) and strings (UTF-16 units).
+fn js_length(v: Option<std.json.Value>) -> LenVal fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_null() {
+            fail terr("Cannot read properties of null (reading 'length')")
+        }
+        if n.is_array() {
+            return LenVal { defined: true, value: n.len().to_f64() }
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            return LenVal { defined: true, value: utf16_len(s).to_f64() }
+        }
+        return LenVal { defined: false, value: 0.0 }
+    }
+    fail terr("Cannot read properties of undefined (reading 'length')")
+}
+
+fn len_eq_zero(l: LenVal) -> bool {
+    l.defined && l.value == 0.0
+}
+
+fn len_gt(l: LenVal, limit: f64) -> bool {
+    l.defined && l.value > limit
+}
+
+fn strict_eq(a: Option<std.json.Value>, b: Option<std.json.Value>) -> bool {
+    if a is .Some(x) {
+        if b is .Some(y) {
+            if x.is_null() || y.is_null() {
+                return x.is_null() && y.is_null()
+            }
+            if x.is_bool() || y.is_bool() {
+                if x.is_bool() && y.is_bool() {
+                    return (x.as_bool() ?? false) == (y.as_bool() ?? false)
+                }
+                return false
+            }
+            if x.is_number() && y.is_number() {
+                return js_f64(x) == js_f64(y)
+            }
+            if x.is_str() && y.is_str() {
+                return (x.as_str() ?? "") == (y.as_str() ?? "")
+            }
+            return false
+        }
+        return false
+    }
+    b is .None
+}
+
+fn strict_eq_str(a: Option<std.json.Value>, s: str) -> bool {
+    if a is .Some(x) {
+        if x.is_str() {
+            return (x.as_str() ?? "") == s
+        }
+    }
+    false
+}
+
+fn is_js_trim(c: u32) -> bool {
+    c == 9 || c == 10 || c == 11 || c == 12 || c == 13 || c == 32 || c == 160 || c == 5760 || (c >= 8192 && c <= 8202) || c == 8232 || c == 8233 || c == 8239 || c == 8287 || c == 12288 || c == 65279
+}
+
+fn js_trim(s: str) -> str {
+    let chars: Vec<std.text.Char> = []
+    for c in std.text.chars(s) {
+        chars.push(c)
+    }
+    let start: u64 = 0
+    let end = chars.len()
+    while start < end && is_js_trim(chars[start]) {
+        start = start + 1
+    }
+    while end > start && is_js_trim(chars[end - 1]) {
+        end = end - 1
+    }
+    let out = std.bytes.Bytes.new()
+    for i in start..end {
+        out.push_scalar(chars[i])
+    }
+    out.to_str() ?? ""
+}
+
+fn in_ranges(cp: u32, ranges: Vec<(u32, u32)>) -> bool {
+    for r in ranges {
+        if cp >= r.0 && cp <= r.1 {
+            return true
+        }
+    }
+    false
+}
+
+fn cased_ranges() -> Vec<(u32, u32)> {
+    [(65, 90), (97, 122), (170, 170), (181, 181), (186, 186), (192, 214), (216, 246), (248, 442), (444, 447), (452, 659), (662, 696), (704, 705), (736, 740), (837, 837), (880, 883), (886, 887), (890, 893), (895, 895), (902, 902), (904, 906), (908, 908), (910, 929), (931, 1013), (1015, 1153), (1162, 1327), (1329, 1366), (1376, 1416), (4256, 4293), (4295, 4295), (4301, 4301), (4304, 4346), (4348, 4351), (5024, 5109), (5112, 5117), (7296, 7306), (7312, 7354), (7357, 7359), (7424, 7615), (7680, 7957), (7960, 7965), (7968, 8005), (8008, 8013), (8016, 8023), (8025, 8025), (8027, 8027), (8029, 8029), (8031, 8061), (8064, 8116), (8118, 8124), (8126, 8126), (8130, 8132), (8134, 8140), (8144, 8147), (8150, 8155), (8160, 8172), (8178, 8180), (8182, 8188), (8305, 8305), (8319, 8319), (8336, 8348), (8450, 8450), (8455, 8455), (8458, 8467), (8469, 8469), (8473, 8477), (8484, 8484), (8486, 8486), (8488, 8488), (8490, 8493), (8495, 8500), (8505, 8505), (8508, 8511), (8517, 8521), (8526, 8526), (8544, 8575), (8579, 8580), (9398, 9449), (11264, 11492), (11499, 11502), (11506, 11507), (11520, 11557), (11559, 11559), (11565, 11565), (42560, 42605), (42624, 42653), (42786, 42887), (42891, 42894), (42896, 42972), (42993, 42998), (43000, 43002), (43824, 43866), (43868, 43881), (43888, 43967), (64256, 64262), (64275, 64279), (65313, 65338), (65345, 65370), (66560, 66639), (66736, 66771), (66776, 66811), (66928, 66938), (66940, 66954), (66956, 66962), (66964, 66965), (66967, 66977), (66979, 66993), (66995, 67001), (67003, 67004), (67456, 67456), (67459, 67461), (67463, 67504), (67506, 67514), (68736, 68786), (68800, 68850), (68944, 68965), (68976, 68997), (71840, 71903), (93760, 93823), (93856, 93880), (93883, 93907), (119808, 119892), (119894, 119964), (119966, 119967), (119970, 119970), (119973, 119974), (119977, 119980), (119982, 119993), (119995, 119995), (119997, 120003), (120005, 120069), (120071, 120074), (120077, 120084), (120086, 120092), (120094, 120121), (120123, 120126), (120128, 120132), (120134, 120134), (120138, 120144), (120146, 120485), (120488, 120512), (120514, 120538), (120540, 120570), (120572, 120596), (120598, 120628), (120630, 120654), (120656, 120686), (120688, 120712), (120714, 120744), (120746, 120770), (120772, 120779), (122624, 122633), (122635, 122654), (122661, 122666), (122928, 122989), (125184, 125251), (127280, 127305), (127312, 127337), (127344, 127369)]
+}
+
+fn case_ignorable_ranges() -> Vec<(u32, u32)> {
+    [(39, 39), (46, 46), (58, 58), (94, 94), (96, 96), (168, 168), (173, 173), (175, 175), (180, 180), (183, 184), (688, 879), (884, 885), (890, 890), (900, 901), (903, 903), (1155, 1161), (1369, 1369), (1375, 1375), (1425, 1469), (1471, 1471), (1473, 1474), (1476, 1477), (1479, 1479), (1524, 1524), (1536, 1541), (1552, 1562), (1564, 1564), (1600, 1600), (1611, 1631), (1648, 1648), (1750, 1757), (1759, 1768), (1770, 1773), (1807, 1807), (1809, 1809), (1840, 1866), (1958, 1968), (2027, 2037), (2042, 2042), (2045, 2045), (2070, 2093), (2137, 2139), (2184, 2184), (2192, 2193), (2199, 2207), (2249, 2306), (2362, 2362), (2364, 2364), (2369, 2376), (2381, 2381), (2385, 2391), (2402, 2403), (2417, 2417), (2433, 2433), (2492, 2492), (2497, 2500), (2509, 2509), (2530, 2531), (2558, 2558), (2561, 2562), (2620, 2620), (2625, 2626), (2631, 2632), (2635, 2637), (2641, 2641), (2672, 2673), (2677, 2677), (2689, 2690), (2748, 2748), (2753, 2757), (2759, 2760), (2765, 2765), (2786, 2787), (2810, 2815), (2817, 2817), (2876, 2876), (2879, 2879), (2881, 2884), (2893, 2893), (2901, 2902), (2914, 2915), (2946, 2946), (3008, 3008), (3021, 3021), (3072, 3072), (3076, 3076), (3132, 3132), (3134, 3136), (3142, 3144), (3146, 3149), (3157, 3158), (3170, 3171), (3201, 3201), (3260, 3260), (3263, 3263), (3270, 3270), (3276, 3277), (3298, 3299), (3328, 3329), (3387, 3388), (3393, 3396), (3405, 3405), (3426, 3427), (3457, 3457), (3530, 3530), (3538, 3540), (3542, 3542), (3633, 3633), (3636, 3642), (3654, 3662), (3761, 3761), (3764, 3772), (3782, 3782), (3784, 3790), (3864, 3865), (3893, 3893), (3895, 3895), (3897, 3897), (3953, 3966), (3968, 3972), (3974, 3975), (3981, 3991), (3993, 4028), (4038, 4038), (4141, 4144), (4146, 4151), (4153, 4154), (4157, 4158), (4184, 4185), (4190, 4192), (4209, 4212), (4226, 4226), (4229, 4230), (4237, 4237), (4253, 4253), (4348, 4348), (4957, 4959), (5906, 5908), (5938, 5939), (5970, 5971), (6002, 6003), (6068, 6069), (6071, 6077), (6086, 6086), (6089, 6099), (6103, 6103), (6109, 6109), (6155, 6159), (6211, 6211), (6277, 6278), (6313, 6313), (6432, 6434), (6439, 6440), (6450, 6450), (6457, 6459), (6679, 6680), (6683, 6683), (6742, 6742), (6744, 6750), (6752, 6752), (6754, 6754), (6757, 6764), (6771, 6780), (6783, 6783), (6823, 6823), (6832, 6877), (6880, 6891), (6912, 6915), (6964, 6964), (6966, 6970), (6972, 6972), (6978, 6978), (7019, 7027), (7040, 7041), (7074, 7077), (7080, 7081), (7083, 7085), (7142, 7142), (7144, 7145), (7149, 7149), (7151, 7153), (7212, 7219), (7222, 7223), (7288, 7293), (7376, 7378), (7380, 7392), (7394, 7400), (7405, 7405), (7412, 7412), (7416, 7417), (7468, 7530), (7544, 7544), (7579, 7679), (8125, 8125), (8127, 8129), (8141, 8143), (8157, 8159), (8173, 8175), (8189, 8190), (8203, 8207), (8216, 8217), (8228, 8228), (8231, 8231), (8234, 8238), (8288, 8292), (8294, 8303), (8305, 8305), (8319, 8319), (8336, 8348), (8400, 8432), (11388, 11389), (11503, 11505), (11631, 11631), (11647, 11647), (11744, 11775), (11823, 11823), (12293, 12293), (12330, 12333), (12337, 12341), (12347, 12347), (12441, 12446), (12540, 12542), (40981, 40981), (42232, 42237), (42508, 42508), (42607, 42610), (42612, 42621), (42623, 42623), (42652, 42655), (42736, 42737), (42752, 42785), (42864, 42864), (42888, 42890), (42993, 42996), (43000, 43001), (43010, 43010), (43014, 43014), (43019, 43019), (43045, 43046), (43052, 43052), (43204, 43205), (43232, 43249), (43263, 43263), (43302, 43309), (43335, 43345), (43392, 43394), (43443, 43443), (43446, 43449), (43452, 43453), (43471, 43471), (43493, 43494), (43561, 43566), (43569, 43570), (43573, 43574), (43587, 43587), (43596, 43596), (43632, 43632), (43644, 43644), (43696, 43696), (43698, 43700), (43703, 43704), (43710, 43711), (43713, 43713), (43741, 43741), (43756, 43757), (43763, 43764), (43766, 43766), (43867, 43871), (43881, 43883), (44005, 44005), (44008, 44008), (44013, 44013), (64286, 64286), (64434, 64450), (65024, 65039), (65043, 65043), (65056, 65071), (65106, 65106), (65109, 65109), (65279, 65279), (65287, 65287), (65294, 65294), (65306, 65306), (65342, 65342), (65344, 65344), (65392, 65392), (65438, 65439), (65507, 65507), (65529, 65531), (66045, 66045), (66272, 66272), (66422, 66426), (67456, 67461), (67463, 67504), (67506, 67514), (68097, 68099), (68101, 68102), (68108, 68111), (68152, 68154), (68159, 68159), (68325, 68326), (68900, 68903), (68942, 68942), (68969, 68973), (68975, 68975), (69291, 69292), (69317, 69317), (69370, 69375), (69446, 69456), (69506, 69509), (69633, 69633), (69688, 69702), (69744, 69744), (69747, 69748), (69759, 69761), (69811, 69814), (69817, 69818), (69821, 69821), (69826, 69826), (69837, 69837), (69888, 69890), (69927, 69931), (69933, 69940), (70003, 70003), (70016, 70017), (70070, 70078), (70089, 70092), (70095, 70095), (70191, 70193), (70196, 70196), (70198, 70199), (70206, 70206), (70209, 70209), (70367, 70367), (70371, 70378), (70400, 70401), (70459, 70460), (70464, 70464), (70502, 70508), (70512, 70516), (70587, 70592), (70606, 70606), (70608, 70608), (70610, 70610), (70625, 70626), (70712, 70719), (70722, 70724), (70726, 70726), (70750, 70750), (70835, 70840), (70842, 70842), (70847, 70848), (70850, 70851), (71090, 71093), (71100, 71101), (71103, 71104), (71132, 71133), (71219, 71226), (71229, 71229), (71231, 71232), (71339, 71339), (71341, 71341), (71344, 71349), (71351, 71351), (71453, 71453), (71455, 71455), (71458, 71461), (71463, 71467), (71727, 71735), (71737, 71738), (71995, 71996), (71998, 71998), (72003, 72003), (72148, 72151), (72154, 72155), (72160, 72160), (72193, 72202), (72243, 72248), (72251, 72254), (72263, 72263), (72273, 72278), (72281, 72283), (72330, 72342), (72344, 72345), (72544, 72544), (72546, 72548), (72550, 72550), (72752, 72758), (72760, 72765), (72767, 72767), (72850, 72871), (72874, 72880), (72882, 72883), (72885, 72886), (73009, 73014), (73018, 73018), (73020, 73021), (73023, 73029), (73031, 73031), (73104, 73105), (73109, 73109), (73111, 73111), (73177, 73177), (73459, 73460), (73472, 73473), (73526, 73530), (73536, 73536), (73538, 73538), (73562, 73562), (78896, 78912), (78919, 78933), (90398, 90409), (90413, 90415), (92912, 92916), (92976, 92982), (92992, 92995), (93504, 93506), (93547, 93548), (94031, 94031), (94095, 94111), (94176, 94177), (94179, 94180), (94194, 94195), (110576, 110579), (110581, 110587), (110589, 110590), (113821, 113822), (113824, 113827), (118528, 118573), (118576, 118598), (119143, 119145), (119155, 119170), (119173, 119179), (119210, 119213), (119362, 119364), (121344, 121398), (121403, 121452), (121461, 121461), (121476, 121476), (121499, 121503), (121505, 121519), (122880, 122886), (122888, 122904), (122907, 122913), (122915, 122916), (122918, 122922), (122928, 122989), (123023, 123023), (123184, 123197), (123566, 123566), (123628, 123631), (124139, 124143), (124398, 124399), (124643, 124643), (124646, 124646), (124654, 124655), (124661, 124661), (124671, 124671), (125136, 125142), (125252, 125259), (127995, 127999), (917505, 917505), (917536, 917631), (917760, 917999)]
+}
+
+/// JavaScript String.prototype.toLowerCase (Unicode 17), applied per string.
+fn js_lower(s: str) -> str {
+    let chars: Vec<std.text.Char> = []
+    for c in std.text.chars(s) {
+        chars.push(c)
+    }
+    let out = std.bytes.Bytes.new()
+    for i in 0..chars.len() {
+        let c = chars[i]
+        if c < 128 {
+            if c >= 65 && c <= 90 {
+                out.push_scalar(c + 32)
+            } else {
+                out.push_scalar(c)
+            }
+        } else if c == 931 {
+            let before = false
+            let j = i
+            while j > 0 {
+                j = j - 1
+                let p = chars[j]
+                if !in_ranges(p, case_ignorable_ranges()) {
+                    before = in_ranges(p, cased_ranges())
+                    j = 0
+                }
+            }
+            let after = false
+            let k = i + 1
+            let scanning = true
+            while k < chars.len() && scanning {
+                let p = chars[k]
+                if !in_ranges(p, case_ignorable_ranges()) {
+                    after = in_ranges(p, cased_ranges())
+                    scanning = false
+                }
+                k = k + 1
+            }
+            if before && !after {
+                out.push_scalar(962)
+            } else {
+                out.push_scalar(963)
+            }
+        } else if c == 304 {
+            out.push_scalar(105)
+            out.push_scalar(775)
+        } else if c == 42973 {
+            out.push_scalar(42973)
+        } else if c == 42978 {
+            out.push_scalar(42978)
+        } else if c == 43884 {
+            out.push_scalar(43884)
+        } else if c == 43885 {
+            out.push_scalar(43885)
+        } else if c == 122688 || c == 122696 || c == 122698 || c == 122701 || c == 122705 || c == 122728 || c == 122730 || c == 122732 || c == 122734 || c == 122738 || c == 122740 || c == 122742 || c == 122744 || c == 122746 || c == 122748 || c == 122750 || c == 122752 {
+            out.push_scalar(c)
+        } else {
+            let one = char_to_str(c)
+            out.push_str(std.text.lower(one))
+        }
+    }
+    out.to_str() ?? ""
+}
+
+/// expr.method() where the method exists only on strings.
+fn call_string_method(v: Option<std.json.Value>, expr: str, method: str) -> str fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_null() {
+            fail terr("Cannot read properties of null (reading '$method')")
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            if method == "trim" {
+                return js_trim(s)
+            }
+            return js_lower(s)
+        }
+        fail terr("$expr.$method is not a function")
+    }
+    fail terr("Cannot read properties of undefined (reading '$method')")
+}
+
+struct Items {
+    items: Vec<std.json.Value>,
+}
+
+/// for...of iteration over arrays (elements) or strings (code points).
+fn js_iterate(v: Option<std.json.Value>) -> Items fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_array() {
+            let items: Vec<std.json.Value> = []
+            for i in 0..n.len() {
+                if at_opt(n, i) is .Some(e) {
+                    items.push(e.clone())
+                }
+            }
+            return Items { items: items }
+        }
+        if n.is_str() {
+            let items: Vec<std.json.Value> = []
+            let s = n.as_str() ?? ""
+            for c in std.text.chars(s) {
+                items.push(std.json.Value.Str { value: char_to_str(c) })
+            }
+            return Items { items: items }
+        }
+    }
+    fail terr("value is not iterable")
+}
+
+fn same_value_zero(a: std.json.Value, b: std.json.Value) -> bool {
+    strict_eq(.Some(a.clone()), .Some(b.clone()))
+}
+
+/// new Set(v).size for arrays and strings.
+fn js_set_size(v: Option<std.json.Value>) -> u64 fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_array() {
+            let uniq: Vec<std.json.Value> = []
+            for i in 0..n.len() {
+                if at_opt(n, i) is .Some(e) {
+                    let seen = false
+                    for u in uniq {
+                        if same_value_zero(e, u) {
+                            seen = true
+                        }
+                    }
+                    if !seen {
+                        uniq.push(e.clone())
+                    }
+                }
+            }
+            return uniq.len()
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            let uniq: Vec<std.text.Char> = []
+            for c in std.text.chars(s) {
+                let seen = false
+                for u in uniq {
+                    if u == c {
+                        seen = true
+                    }
+                }
+                if !seen {
+                    uniq.push(c)
+                }
+            }
+            return uniq.len()
+        }
+        if n.is_null() {
+            fail terr("object is not iterable (cannot read property Symbol(Symbol.iterator))")
+        }
+        if n.is_bool() {
+            let b = if n.as_bool() ?? false { "true" } else { "false" }
+            fail terr("boolean $b is not iterable (cannot read property Symbol(Symbol.iterator))")
+        }
+        if n.is_number() {
+            let t = js_number_from_raw(raw_number(n))
+            fail terr("number $t is not iterable (cannot read property Symbol(Symbol.iterator))")
+        }
+        fail terr("object is not iterable (cannot read property Symbol(Symbol.iterator))")
+    }
+    fail terr("undefined is not iterable (cannot read property Symbol(Symbol.iterator))")
+}
+
+/// v.includes(needle): arrays use SameValueZero, strings use substring search.
+fn js_includes(v: Option<std.json.Value>, needle: Option<std.json.Value>, expr: str) -> bool fails { Invalid } {
+    if v is .Some(n) {
+        if n.is_null() {
+            fail terr("Cannot read properties of null (reading 'includes')")
+        }
+        if n.is_array() {
+            if needle is .Some(x) {
+                for i in 0..n.len() {
+                    if at_opt(n, i) is .Some(e) {
+                        if same_value_zero(e, x) {
+                            return true
+                        }
+                    }
+                }
+            }
+            return false
+        }
+        if n.is_str() {
+            let s = n.as_str() ?? ""
+            let t = js_to_string(needle)
+            return std.text.contains(s, t)
+        }
+        fail terr("$expr.includes is not a function")
+    }
+    fail terr("Cannot read properties of undefined (reading 'includes')")
+}
+
+fn is_safe_integer(v: Option<std.json.Value>) -> bool {
+    if v is .Some(n) {
+        if n.is_number() {
+            let f = js_f64(n)
+            if !std.f64.is_finite(f) {
+                return false
+            }
+            if f != std.f64.trunc(f) {
+                return false
+            }
+            let a = if f < 0.0 { 0.0 - f } else { f }
+            return a <= 9007199254740991.0
+        }
+    }
+    false
+}
+
+fn num_le_zero(v: Option<std.json.Value>) -> bool {
+    if v is .Some(n) {
+        if n.is_number() {
+            return js_f64(n) <= 0.0
+        }
+    }
+    false
+}
+
+fn num_gt(v: Option<std.json.Value>, limit: f64) -> bool {
+    if v is .Some(n) {
+        if n.is_number() {
+            return js_f64(n) > limit
+        }
+    }
+    false
+}
+
+// ------------------------------------------------------- attachment.ts port
+
+fn has_control_characters(value: Option<std.json.Value>) -> bool fails { Invalid } {
+    let items = js_iterate(value)?
+    for character in items.items {
+        if character.is_null() {
+            fail terr("Cannot read properties of null (reading 'codePointAt')")
+        }
+        if !character.is_str() {
+            fail terr("character.codePointAt is not a function")
+        }
+        let s = character.as_str() ?? ""
+        for c in std.text.chars(s) {
+            if c < 32 || c == 127 {
+                return true
+            }
+        }
+    }
+    false
+}
+
+fn assert_unique_bounded_list(values: Option<std.json.Value>, label: str) -> bool fails { Invalid } {
+    let n = js_length(values)?
+    let size = js_set_size(values)?
+    let size_differs = if n.defined { size.to_f64() != n.value } else { true }
+    if len_eq_zero(n) || len_gt(n, 32.0) || size_differs {
+        fail derr("INVALID_ATTACHMENT_POLICY", "$label must be a non-empty bounded unique list.")
+    }
+    true
+}
+
+fn validate_attachment_file_policy(policy: Option<std.json.Value>) -> bool fails { Invalid } {
+    let pref = js_length(get_prop(policy, "policyRef")?)?
+    let did = js_length(get_prop(policy, "deploymentId")?)?
+    let msize = get_prop(policy, "maxAttachmentSizeBytes")?
+    let mcount = get_prop(policy, "maxAttachmentsPerMessage")?
+    if len_eq_zero(pref) || len_eq_zero(did) || !is_safe_integer(msize) || num_le_zero(msize) || !is_safe_integer(mcount) || num_le_zero(mcount) || num_gt(mcount, 20.0) {
+        fail derr("INVALID_ATTACHMENT_POLICY", "Attachment policy limits or identifiers are invalid.")
+    }
+    let cats = get_prop(policy, "allowedMediaCategories")?
+    let types = get_prop(policy, "allowedMediaTypes")?
+    let exts = get_prop(policy, "allowedExtensions")?
+    assert_unique_bounded_list(cats, "Media categories")?
+    assert_unique_bounded_list(types, "Media types")?
+    assert_unique_bounded_list(exts, "Extensions")?
+
+    let titems = js_iterate(types)?
+    for media_type in titems.items {
+        let mt: Option<std.json.Value> = .Some(media_type.clone())
+        let lower = call_string_method(mt, "mediaType", "toLowerCase")?
+        let n = js_length(mt)?
+        let same = strict_eq_str(mt, lower)
+        let pattern_ok = media_type_ok(media_type)
+        if !same || len_gt(n, 128.0) || !pattern_ok {
+            fail derr("INVALID_ATTACHMENT_POLICY", "Attachment policy contains an invalid normalized media type.")
+        }
+    }
+
+    let eitems = js_iterate(exts)?
+    for extension in eitems.items {
+        let ex: Option<std.json.Value> = .Some(extension.clone())
+        let lower = call_string_method(ex, "extension", "toLowerCase")?
+        let same = strict_eq_str(ex, lower)
+        if !same || !extension_ok(extension) {
+            fail derr("INVALID_ATTACHMENT_POLICY", "Attachment policy contains an invalid normalized extension.")
+        }
+    }
+    true
+}
+
+fn is_media_char(b: u8) -> bool {
+    (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 33 || b == 35 || b == 36 || b == 38 || b == 94 || b == 95 || b == 46 || b == 43 || b == 45
+}
+
+fn is_alnum_lower(b: u8) -> bool {
+    (b >= 97 && b <= 122) || (b >= 48 && b <= 57)
+}
+
+/// /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/
+fn media_type_ok(v: std.json.Value) -> bool {
+    if !v.is_str() {
+        return false
+    }
+    let s = v.as_str() ?? ""
+    if s.len() < 3 {
+        return false
+    }
+    if !is_alnum_lower(s.byte(0)) {
+        return false
+    }
+    let slash = s.len()
+    for i in 0..s.len() {
+        if s.byte(i) == 47 {
+            slash = i
+        }
+    }
+    // last slash? pattern allows only one slash because slash is not in the class
+    let first_slash = s.len()
+    for i in 0..s.len() {
+        if s.byte(i) == 47 && first_slash == s.len() {
+            first_slash = i
+        }
+    }
+    if first_slash == s.len() || first_slash != slash {
+        return false
+    }
+    if first_slash < 1 || first_slash + 1 >= s.len() {
+        return false
+    }
+    for i in 1..first_slash {
+        if !is_media_char(s.byte(i)) {
+            return false
+        }
+    }
+    if !is_alnum_lower(s.byte(first_slash + 1)) {
+        return false
+    }
+    for i in (first_slash + 2)..s.len() {
+        if !is_media_char(s.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+/// /^[a-z0-9][a-z0-9._+-]{0,15}$/
+fn extension_ok(v: std.json.Value) -> bool {
+    if !v.is_str() {
+        return false
+    }
+    let s = v.as_str() ?? ""
+    if s.len() < 1 || s.len() > 16 {
+        return false
+    }
+    if !is_alnum_lower(s.byte(0)) {
+        return false
+    }
+    for i in 1..s.len() {
+        let b = s.byte(i)
+        if !(is_alnum_lower(b) || b == 46 || b == 95 || b == 43 || b == 45) {
+            return false
+        }
+    }
+    true
+}
+
+fn media_type_str_ok(s: str) -> bool {
+    media_type_ok(std.json.Value.Str { value: s.clone() })
+}
+
+fn allowed_filename_char(c: u32) -> bool {
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 46 || c == 95 || c == 32 || c == 45
+}
+
+fn safe_filename(original: Option<std.json.Value>) -> str fails { Invalid } {
+    if original is .Some(n) {
+        if n.is_null() {
+            fail terr("Cannot read properties of null (reading 'split')")
+        }
+        if !n.is_str() {
+            fail terr("original.split is not a function")
+        }
+        let s = n.as_str() ?? ""
+        // basename = last segment after split on / or \
+        let start: u64 = 0
+        for i in 0..s.len() {
+            let b = s.byte(i)
+            if b == 47 || b == 92 {
+                start = i + 1
+            }
+        }
+        let base = view(s, start, s.len())
+        let cand: Vec<std.text.Char> = []
+        for c in std.text.chars(base) {
+            if allowed_filename_char(c) {
+                cand.push(c)
+            } else {
+                let us: std.text.Char = 95
+                cand.push(us)
+            }
+        }
+        let a: u64 = 0
+        while a < cand.len() && (cand[a] == 46 || cand[a] == 32) {
+            a = a + 1
+        }
+        let b = cand.len()
+        while b > a && (cand[b - 1] == 46 || cand[b - 1] == 32) {
+            b = b - 1
+        }
+        let out = std.bytes.Bytes.new()
+        let prev_space = false
+        for i in a..b {
+            if cand[i] == 32 {
+                if !prev_space {
+                    out.push_scalar(32)
+                }
+                prev_space = true
+            } else {
+                out.push_scalar(cand[i])
+                prev_space = false
+            }
+        }
+        let candidate = out.to_str() ?? ""
+        if candidate.len() == 0 {
+            candidate = "attachment"
+        }
+        if candidate.len() > 120 {
+            candidate = view(candidate, 0, 120)
+        }
+        return candidate
+    }
+    fail terr("Cannot read properties of undefined (reading 'split')")
+}
+
+fn extension_from_filename(filename: str) -> str {
+    let dot = filename.len()
+    let found = false
+    for i in 0..filename.len() {
+        if filename.byte(i) == 46 {
+            dot = i
+            found = true
+        }
+    }
+    if !found || dot == 0 || dot == filename.len() - 1 {
+        return ""
+    }
+    js_lower(view(filename, dot + 1, filename.len()))
+}
+
+fn normalize_declared_attachment_metadata(inp: Option<std.json.Value>, policy: Option<std.json.Value>) -> std.json.Value fails { Invalid } {
+    validate_attachment_file_policy(policy)?
+
+    let fname = get_prop(inp, "originalDisplayFilename")?
+    let n = js_length(fname)?
+    if len_eq_zero(n) || len_gt(n, 255.0) || has_control_characters(fname)? {
+        fail derr("INVALID_ATTACHMENT_METADATA", "Attachment display filename is invalid.")
+    }
+
+    let size = get_prop(inp, "sizeBytes")?
+    let max_size = get_prop(policy, "maxAttachmentSizeBytes")?
+    let too_big = false
+    if size is .Some(sv) {
+        if max_size is .Some(mv) {
+            too_big = js_f64(sv) > js_f64(mv)
+        }
+    }
+    if !is_safe_integer(size) || num_le_zero(size) || too_big {
+        fail derr("INVALID_ATTACHMENT_METADATA", "Attachment size is outside the configured policy.")
+    }
+
+    let category = get_prop(inp, "declaredMediaCategory")?
+    if !js_includes(get_prop(policy, "allowedMediaCategories")?, category, "policy.allowedMediaCategories")? {
+        fail derr("INVALID_ATTACHMENT_METADATA", "Declared attachment media category is not permitted.")
+    }
+
+    let trimmed = call_string_method(get_prop(inp, "declaredMediaType")?, "input.declaredMediaType", "trim")?
+    let normalized_media_type = js_lower(trimmed)
+    let mlen = utf16_len(normalized_media_type)
+    if mlen == 0 || mlen > 128 || !media_type_str_ok(normalized_media_type) || !js_includes(get_prop(policy, "allowedMediaTypes")?, .Some(std.json.Value.Str { value: normalized_media_type.clone() }), "policy.allowedMediaTypes")? {
+        fail derr("INVALID_ATTACHMENT_METADATA", "Declared attachment media type is not permitted.")
+    }
+
+    let safe_download = safe_filename(fname)?
+    let normalized_extension = extension_from_filename(safe_download)
+    if utf16_len(normalized_extension) == 0 || !js_includes(get_prop(policy, "allowedExtensions")?, .Some(std.json.Value.Str { value: normalized_extension.clone() }), "policy.allowedExtensions")? {
+        fail derr("INVALID_ATTACHMENT_METADATA", "Declared attachment filename extension is not permitted.")
+    }
+
+    let obj = std.json.object()
+    if fname is .Some(f) {
+        obj.push("originalDisplayFilename", f.clone())
+    }
+    obj.push("safeDownloadFilename", std.json.Value.Str { value: safe_download.clone() })
+    if category is .Some(c) {
+        obj.push("normalizedMediaCategory", c.clone())
+    }
+    obj.push("normalizedMediaType", std.json.Value.Str { value: normalized_media_type.clone() })
+    obj.push("normalizedExtension", std.json.Value.Str { value: normalized_extension.clone() })
+    if size is .Some(sz) {
+        obj.push("sizeBytes", sz.clone())
+    }
+    obj.finish()
+}
+
+fn in_list(list: [str], v: Option<std.json.Value>) -> bool {
+    if v is .Some(x) {
+        if x.is_str() {
+            let s = x.as_str() ?? ""
+            for item in list {
+                if item == s {
+                    return true
+                }
+            }
+        }
+    }
+    false
+}
+
+fn validate_attachment(att: Option<std.json.Value>) -> bool fails { Invalid } {
+    let bad = false
+    for k in ["attachmentId", "deploymentId", "threadId", "messageId", "contentRef"] {
+        let l = js_length(get_prop(att, k)?)?
+        if len_eq_zero(l) {
+            bad = true
+        }
+    }
+    let safe = get_prop(att, "safeDownloadFilename")?
+    let safe_len = js_length(safe)?
+    if len_eq_zero(safe_len) || len_gt(safe_len, 120.0) {
+        bad = true
+    }
+    if has_control_characters(safe)? {
+        bad = true
+    }
+    if js_includes(safe, .Some(std.json.Value.Str { value: "/" }), "attachment.safeDownloadFilename")? {
+        bad = true
+    }
+    if js_includes(safe, .Some(std.json.Value.Str { value: "\\" }), "attachment.safeDownloadFilename")? {
+        bad = true
+    }
+    let size = get_prop(att, "sizeBytes")?
+    let version = get_prop(att, "version")?
+    if !is_safe_integer(size) || num_le_zero(size) || !is_safe_integer(version) || num_le_zero(version) {
+        bad = true
+    }
+    let states_v = std.json.Value.parse("[\"PENDING_UPLOAD\",\"QUARANTINED\",\"CLEAN\",\"REJECTED\",\"DELETED\"]") ?? std.json.Value.Null
+    if !js_includes(.Some(states_v), get_prop(att, "state")?, "states")? {
+        bad = true
+    }
+    if bad {
+        fail derr("INVALID_ATTACHMENT_METADATA", "Attachment metadata is invalid.")
+    }
+    true
+}
+
+fn outcomes_list() -> std.json.Value {
+    std.json.Value.parse("[\"CLEAN\",\"MALICIOUS\",\"INDETERMINATE\"]") ?? std.json.Value.Null
+}
+
+/// Returns [state, version, lastScanResultRef, lastScanOutcome, lastScanAt] as values (undefined allowed).
+fn apply_attachment_scan_result(att: Option<std.json.Value>, scan_ref: Option<std.json.Value>, outcome: Option<std.json.Value>, at: Option<std.json.Value>) -> Vec<Option<std.json.Value>> fails { Invalid } {
+    let n = js_length(scan_ref)?
+    if len_eq_zero(n) || len_gt(n, 128.0) || has_control_characters(scan_ref)? || !js_includes(.Some(outcomes_list()), outcome, "outcomes")? {
+        fail derr("INVALID_SCAN_RESULT", "Normalized attachment scan result is invalid.")
+    }
+    let last_ref = get_prop(att, "lastScanResultRef")?
+    if strict_eq(last_ref, scan_ref) {
+        if strict_eq(get_prop(att, "lastScanOutcome")?, outcome) {
+            let same: Vec<Option<std.json.Value>> = []
+            same.push(get_prop(att, "state")?)
+            same.push(get_prop(att, "version")?)
+            same.push(last_ref)
+            same.push(get_prop(att, "lastScanOutcome")?)
+            same.push(get_prop(att, "lastScanAt")?)
+            return same
+        }
+        fail derr("INVALID_SCAN_RESULT", "A replayed scan result reference changed outcome.")
+    }
+    if !strict_eq_str(get_prop(att, "state")?, "QUARANTINED") {
+        fail derr("INVALID_ATTACHMENT_STATE", "Attachment is not eligible for a scan-state transition.")
+    }
+    let state = if strict_eq_str(outcome, "CLEAN") {
+        "CLEAN"
+    } else if strict_eq_str(outcome, "MALICIOUS") {
+        "REJECTED"
+    } else {
+        "QUARANTINED"
+    }
+    let version = get_prop(att, "version")?
+    let next: Option<std.json.Value> = .None
+    if version is .Some(vv) {
+        if vv.is_number() {
+            next = .Some(std.json.Value.from_f64(js_f64(vv) + 1.0))
+        } else if vv.is_bool() {
+            next = .Some(std.json.Value.from_f64(if vv.as_bool() ?? false { 2.0 } else { 1.0 }))
+        } else if vv.is_null() {
+            next = .Some(std.json.Value.from_f64(1.0))
+        }
+    }
+    let out: Vec<Option<std.json.Value>> = []
+    out.push(.Some(std.json.Value.Str { value: state.clone() }))
+    out.push(next)
+    out.push(scan_ref.clone())
+    out.push(outcome.clone())
+    out.push(at.clone())
+    out
+}
+
+fn require_attachment_retrievable(att: Option<std.json.Value>) -> bool fails { Invalid } {
+    let state = get_prop(att, "state")?
+    let deleted = get_prop(att, "deletedAt")?
+    if !strict_eq_str(state, "CLEAN") || deleted is .Some(_) {
+        fail derr("INVALID_ATTACHMENT_STATE", "Attachment is not eligible for normal retrieval.")
+    }
+    true
+}
+
+// ------------------------------------------------------------- request layer
+
+fn op_kind(op: str) -> str {
+    if op == "normalize" || op == "normalizeDeclaredAttachmentMetadata" {
+        "normalize"
+    } else if op == "policy" || op == "validateAttachmentFilePolicy" {
+        "policy"
+    } else if op == "attachment" || op == "validateAttachment" {
+        "attachment"
+    } else if op == "scan" || op == "applyAttachmentScanResult" {
+        "scan"
+    } else if op == "retrieve" || op == "requireAttachmentRetrievable" {
+        "retrieve"
+    } else {
+        ""
+    }
+}
+
+fn json_escape(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(34)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34 {
+            out.push_str("\\\"")
+        } else if b == 92 {
+            out.push_str("\\\\")
+        } else if b == 10 {
+            out.push_str("\\n")
+        } else if b == 13 {
+            out.push_str("\\r")
+        } else if b == 9 {
+            out.push_str("\\t")
+        } else if b < 32 {
+            let hex = "0123456789abcdef"
+            out.push_str("\\u00")
+            out.push_byte(hex.byte((b / 16).to_u64()))
+            out.push_byte(hex.byte((b % 16).to_u64()))
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34)
+    out.to_str() ?? "\"\""
+}
+
+/// JSON.stringify of a parsed value (duplicate keys collapse, last value wins,
+/// first position kept; numbers use JavaScript formatting).
+fn js_stringify(v: std.json.Value) -> str {
+    if v.is_null() {
+        return "null"
+    }
+    if v.is_bool() {
+        return if v.as_bool() ?? false { "true" } else { "false" }
+    }
+    if v.is_number() {
+        let f = js_f64(v)
+        if !std.f64.is_finite(f) {
+            return "null"
+        }
+        return js_number_from_raw(raw_number(v))
+    }
+    if v.is_str() {
+        return json_escape(v.as_str() ?? "")
+    }
+    if v.is_array() {
+        let out = "["
+        for i in 0..v.len() {
+            if i > 0 {
+                out.push(",")
+            }
+            if at_opt(v, i) is .Some(e) {
+                out.push(js_stringify(e))
+            } else {
+                out.push("null")
+            }
+        }
+        out.push("]")
+        return out
+    }
+    let keys: Vec<str> = []
+    let vals: Vec<std.json.Value> = []
+    match v {
+        .Object { keys: ks, values: vs } => {
+            for i in 0..ks.len() {
+                let k = ks[i].clone()
+                let found = false
+                for j in 0..keys.len() {
+                    if keys[j] == k {
+                        vals[j] = vs[i].clone()
+                        found = true
+                    }
+                }
+                if !found {
+                    keys.push(k)
+                    vals.push(vs[i].clone())
+                }
+            }
+        },
+        _ => {},
+    }
+    let out = "{"
+    for i in 0..keys.len() {
+        if i > 0 {
+            out.push(",")
+        }
+        out.push(json_escape(keys[i]))
+        out.push(":")
+        out.push(js_stringify(vals[i]))
+    }
+    out.push("}")
+    out
+}
+
+fn opt_json(v: Option<std.json.Value>) -> str {
+    if v is .Some(x) {
+        js_stringify(x)
+    } else {
+        "null"
+    }
+}
+
+/// Serialize an object property that JSON.stringify omits when undefined.
+fn field_json(v: Option<std.json.Value>) -> str {
+    if v is .Some(x) {
+        js_stringify(x)
+    } else {
+        ""
+    }
+}
+
+fn scan_result_json(fields: Vec<Option<std.json.Value>>) -> str {
+    let names = ["state", "version", "lastScanResultRef", "lastScanOutcome", "lastScanAt"]
+    let out = "{"
+    let first = true
+    for i in 0..names.len() {
+        let f = if i == 1 && fields[i] is .None { "null" } else { field_json(fields[i]) }
+        if f.len() > 0 {
+            if !first {
+                out.push(",")
+            }
+            first = false
+            out.push(json_escape(names[i]))
+            out.push(":")
+            out.push(f)
+        }
+    }
+    out.push("}")
+    out
+}
+
+pub fn run_request(root: std.json.Value) -> Report {
+    let op_raw: Option<std.json.Value> = .None
+    if root.is_object() || root.is_array() || root.is_str() {
+        op_raw = try {
+            get_prop(.Some(root.clone()), "operation")?
+        } catch {
+            _ => .None,
+        }
+    }
+    let op_str: Option<str> = .None
+    if op_raw is .Some(o) {
+        if o.is_str() {
+            op_str = o.as_str()
+        }
+    }
+    let kind = if op_str is .Some(s) { op_kind(s) } else { "" }
+    let rep = Report {
+        valid: false,
+        operation: op_str,
+        safe_filename: .None,
+        normalized: .None,
+        result: .None,
+        error_code: .None,
+        errors: [],
+    }
+    if kind == "" {
+        rep.errors.push("Request operation must be one of: normalize, policy, attachment, scan, retrieve.")
+        return rep
+    }
+    let root_opt: Option<std.json.Value> = .Some(root.clone())
+    try {
+        if kind == "normalize" {
+            let res = normalize_declared_attachment_metadata(get_prop(root_opt, "input")?, get_prop(root_opt, "policy")?)?
+            if get_opt(res, "safeDownloadFilename") is .Some(sf) {
+                rep.safe_filename = sf.as_str()
+            }
+            rep.normalized = .Some(res)
+        } else if kind == "policy" {
+            validate_attachment_file_policy(get_prop(root_opt, "policy")?)?
+            rep.result = .Some(std.json.Value.Bool { value: true })
+        } else if kind == "attachment" {
+            validate_attachment(get_prop(root_opt, "attachment")?)?
+            rep.result = .Some(std.json.Value.Bool { value: true })
+        } else if kind == "scan" {
+            let fields = apply_attachment_scan_result(get_prop(root_opt, "attachment")?, get_prop(root_opt, "scanResultRef")?, get_prop(root_opt, "outcome")?, get_prop(root_opt, "at")?)?
+            rep.result = .Some(std.json.Value.Str { value: scan_result_json(fields) })
+        } else {
+            require_attachment_retrievable(get_prop(root_opt, "attachment")?)?
+            rep.result = .Some(std.json.Value.Bool { value: true })
+        }
+        rep.valid = true
+    } catch {
+        Invalid { message, code } => {
+            rep.errors.push(move message)
+            rep.error_code = code
+        },
+    }
+    rep
+}
+
+pub fn is_valid(r: Report) -> bool {
+    r.valid
+}
+
+pub fn summary_json(r: Report) -> str {
+    let valid_str = if r.valid { "true" } else { "false" }
+    let op = if r.operation is .Some(s) { json_escape(s) } else { "null" }
+    let sf = if r.safe_filename is .Some(s) { json_escape(s) } else { "null" }
+    let norm = if r.normalized is .Some(n) { js_stringify(n) } else { "null" }
+    let result = if r.result is .Some(n) {
+        if n.is_str() && r.operation is .Some(o) && op_kind(o) == "scan" {
+            n.as_str() ?? "null"
+        } else {
+            js_stringify(n)
+        }
+    } else {
+        "null"
+    }
+    let code = if r.error_code is .Some(s) { json_escape(s) } else { "null" }
+    let err_len = r.errors.len()
+    let out = "{\"valid\":$valid_str,\"operation\":$op,\"safe_filename\":$sf,\"normalized\":$norm,\"result\":$result,\"error_code\":$code,\"errors\":["
+    for i in 0..r.errors.len() {
+        if i > 0 {
+            out.push(",")
+        }
+        out.push(json_escape(r.errors[i]))
+    }
+    out.push("],\"error_count\":$err_len}\n")
+    out
+}
+
+pub fn summary_human(r: Report, source: str) -> str {
+    let out = "sx-attachment-metadata: $source\n"
+    let op = if r.operation is .Some(s) { s } else { "<unknown>" }
+    out.push("operation: $op\n")
+    if r.safe_filename is .Some(s) {
+        out.push("safe_filename: $s\n")
+    }
+    if r.error_code is .Some(c) {
+        out.push("error_code: $c\n")
+    }
+    let err_len = r.errors.len()
+    out.push("errors: $err_len\n")
+    for e in r.errors {
+        out.push("  - $e\n")
+    }
+    out.push(if r.valid { "result: VALID\n" } else { "result: INVALID\n" })
+    out
+}
+
+/// Usage: sx-attachment-metadata [--json] [FILE|-] (stdin when omitted). Exit 0 valid, 1 invalid, 2 error.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let json_mode = false
+        let file_arg: Option<str> = .None
+        for a in args {
+            if a == "--json" {
+                json_mode = true
+            } else if file_arg is .None {
+                file_arg = .Some(a.clone())
+            }
+        }
+        let from_stdin = if file_arg is .Some(f) { f == "-" } else { true }
+        let source = if from_stdin {
+            "<stdin>"
+        } else if file_arg is .Some(f) {
+            f
+        } else {
+            "<stdin>"
+        }
+        let text = try {
+            if from_stdin {
+                std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            } else {
+                std.sys.Fs.read_text(source)?
+            }
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("sx-attachment-metadata: cannot read $source")
+                return 2
+            },
+        }
+        let root = try {
+            std.json.Value.parse(text)?
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("sx-attachment-metadata: invalid JSON in $source")
+                return 2
+            },
+        }
+        let rep = run_request(root)
+        let rendered = if json_mode {
+            summary_json(rep)
+        } else {
+            summary_human(rep, source)
+        }
+        try {
+            std.sys.Stdio.write_out(rendered)?
+        } catch {
+            _ => {
+                return 2
+            },
+        }
+        if is_valid(rep) { 0 } else { 1 }
+    }
+}
+
+fn fixture(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text("fixtures/$name")?
+}
+
+fn fixture_report(name: str) -> Report needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    run_request(std.json.Value.parse(fixture(name)?)?)
+}
+
+test "source test: bounded declared metadata normalizes" {
+    provide { std.sys.Host } {
+        let r = fixture_report("src01-normalizes-bounded-declared-metadata.json")?
+        assert is_valid(r)
+        let expected = "{\"valid\":true,\"operation\":\"normalize\",\"safe_filename\":\"Record.PDF\",\"normalized\":{\"originalDisplayFilename\":\"Record.PDF\",\"safeDownloadFilename\":\"Record.PDF\",\"normalizedMediaCategory\":\"DOCUMENT\",\"normalizedMediaType\":\"application/pdf\",\"normalizedExtension\":\"pdf\",\"sizeBytes\":42},\"result\":null,\"error_code\":null,\"errors\":[],\"error_count\":0}\n"
+        assert summary_json(r) == expected
+    }
+}
+
+test "source test: size, media type, extension, and control filename violations" {
+    provide { std.sys.Host } {
+        let a = fixture_report("src02-rejects-oversized.json")?
+        assert !is_valid(a)
+        assert a.errors[0] == "Attachment size is outside the configured policy."
+        let b = fixture_report("src03-unsupported-media-type.json")?
+        assert b.errors[0] == "Declared attachment media type is not permitted."
+        let c = fixture_report("src04-unsupported-extension.json")?
+        assert c.errors[0] == "Declared attachment filename extension is not permitted."
+        let d = fixture_report("src06-control-shaped-filename.json")?
+        assert d.errors[0] == "Attachment display filename is invalid."
+        assert d.error_code is .Some(code) && code == "INVALID_ATTACHMENT_METADATA"
+    }
+}
+
+test "source test: path traversal is stripped from the safe filename" {
+    provide { std.sys.Host } {
+        let r = fixture_report("src05-path-safe-filename.json")?
+        assert is_valid(r)
+        assert r.safe_filename is .Some(s) && s == "report.pdf"
+        let w = fixture_report("fn01.json")?
+        assert w.safe_filename is .Some(s) && s == "x.pdf"
+    }
+}
+
+test "source test: duplicate policy extensions are rejected" {
+    provide { std.sys.Host } {
+        let r = fixture_report("src07-invalid-policy-duplicate-extensions.json")?
+        assert !is_valid(r)
+        assert r.errors[0] == "Extensions must be a non-empty bounded unique list."
+        assert r.error_code is .Some(code) && code == "INVALID_ATTACHMENT_POLICY"
+    }
+}
+
+test "source test: scan transitions, replay, and retrieval rules" {
+    provide { std.sys.Host } {
+        let clean = fixture_report("src08-clean-scan.json")?
+        assert summary_json(clean).contains("\"state\":\"CLEAN\",\"version\":2")
+        let bad = fixture_report("src09-malicious-scan.json")?
+        assert summary_json(bad).contains("\"state\":\"REJECTED\"")
+        let ind = fixture_report("src10-indeterminate-scan.json")?
+        assert summary_json(ind).contains("\"state\":\"QUARANTINED\",\"version\":2")
+        let replay = fixture_report("src11-exact-replay-idempotent.json")?
+        assert is_valid(replay)
+        assert summary_json(replay).contains("\"lastScanAt\":\"2026-08-12T21:01:00.000Z\"")
+        let late = fixture_report("src12-new-scan-from-clean.json")?
+        assert late.errors[0] == "Attachment is not eligible for a scan-state transition."
+        let ok = fixture_report("src13a-retrieve-clean.json")?
+        assert is_valid(ok)
+        for name in ["src13b-retrieve-pending_upload.json", "src13b-retrieve-quarantined.json", "src13b-retrieve-rejected.json", "src13b-retrieve-deleted.json"] {
+            let r = fixture_report(name)?
+            assert !is_valid(r)
+            assert r.errors[0] == "Attachment is not eligible for normal retrieval."
+        }
+    }
+}
+
+test "filename sanitization edge cases and reserved names" {
+    provide { std.sys.Host } {
+        let dots = fixture_report("fn02.json")?
+        assert dots.errors[0] == "Declared attachment filename extension is not permitted."
+        let spaces = fixture_report("fn04.json")?
+        assert spaces.safe_filename is .Some(s) && s == "a b.pdf"
+        let reserved = fixture_report("fn05.json")?
+        assert reserved.safe_filename is .Some(s) && s == "CON.pdf"
+        let unicode = fixture_report("fn15.json")?
+        assert unicode.safe_filename is .Some(s) && s == "__.pdf"
+        let emoji = fixture_report("fn16.json")?
+        assert emoji.safe_filename is .Some(s) && s == "_.pdf"
+        let long = fixture_report("fn17.json")?
+        assert !is_valid(long)
+        assert long.errors[0] == "Declared attachment filename extension is not permitted."
+    }
+}
+
+test "malformed JSON fails and unknown operations are invalid" {
+    provide { std.sys.Host } {
+        let u = fixture_report("op-unknown.json")?
+        assert !is_valid(u)
+        assert u.errors[0] == "Request operation must be one of: normalize, policy, attachment, scan, retrieve."
+        let n = fixture_report("root-null.json")?
+        assert !is_valid(n)
+    }
+    let malformed = try {
+        let _ = run_request(std.json.Value.parse("{not json")?)
+        false
+    } catch {
+        _ => true,
+    }
+    assert malformed
+}
