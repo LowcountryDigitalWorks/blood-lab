@@ -4,6 +4,18 @@ fn is_alnum(b: u8) -> bool {
     (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
 }
 
+fn is_upper_alnum(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 90)
+}
+
+fn is_alpha(b: u8) -> bool {
+    (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
+fn is_hex(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)
+}
+
 fn is_word(b: u8) -> bool {
     is_alnum(b) || b == 95
 }
@@ -13,8 +25,33 @@ fn is_tok(b: u8) -> bool {
     is_alnum(b) || b == 45 || b == 95 || b == 46 || b == 43 || b == 47 || b == 61
 }
 
+/// Base64url characters allowed inside a JWT segment.
+fn is_b64url(b: u8) -> bool {
+    is_alnum(b) || b == 45 || b == 95
+}
+
+fn is_email_local(b: u8) -> bool {
+    is_alnum(b) || b == 46 || b == 95 || b == 37 || b == 43 || b == 45
+}
+
+fn is_domain_char(b: u8) -> bool {
+    is_alnum(b) || b == 45
+}
+
 fn lower_byte(b: u8) -> u8 {
     if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+fn hex_val(b: u8) -> u64 {
+    if b >= 48 && b <= 57 {
+        (b - 48).to_u64()
+    } else if b >= 65 && b <= 70 {
+        (b - 55).to_u64()
+    } else if b >= 97 && b <= 102 {
+        (b - 87).to_u64()
+    } else {
+        0
+    }
 }
 
 /// True if the lowercase ASCII `lit` occurs in s at i, not preceded by a word char.
@@ -33,6 +70,35 @@ fn lit_at(s: str, i: u64, lit: str) -> bool {
     true
 }
 
+/// Case-sensitive exact match of `lit` at i, not preceded by a word char.
+fn exact_at(s: str, i: u64, lit: str) -> bool {
+    if i + lit.len() > s.len() {
+        return false
+    }
+    if i > 0 && is_word(s.byte(i - 1)) {
+        return false
+    }
+    for k in 0..lit.len() {
+        if s.byte(i + k) != lit.byte(k) {
+            return false
+        }
+    }
+    true
+}
+
+/// Case-sensitive exact substring match at i without boundary check.
+fn substr_at(s: str, i: u64, lit: str) -> bool {
+    if i + lit.len() > s.len() {
+        return false
+    }
+    for k in 0..lit.len() {
+        if s.byte(i + k) != lit.byte(k) {
+            return false
+        }
+    }
+    true
+}
+
 /// Length of the run of token characters starting at i.
 fn tok_run(s: str, i: u64) -> u64 {
     s.skip_bytes(i) { b => is_tok(b) } - i
@@ -44,6 +110,309 @@ fn skip_spaces(s: str, i: u64) -> u64 {
 
 fn is_digit(b: u8) -> bool {
     b >= 48 && b <= 57
+}
+
+/// Matches PEM private key headers/blocks (parity with LDW .github secret-pattern-check).
+/// Returns end index (>0) on match, else 0.
+fn pem_private_key_at(s: str, i: u64) -> u64 {
+    let n = s.len()
+    let has_dashes = substr_at(s, i, "-----BEGIN ")
+    let p = if has_dashes {
+        i + 11
+    } else if exact_at(s, i, "BEGIN ") {
+        i + 6
+    } else {
+        return 0
+    }
+    // Optional algorithm label (e.g. RSA, OPENSSH, EC, DSA, ENCRYPTED)
+    let alg_end = p
+    while alg_end < n && (is_upper_alnum(s.byte(alg_end)) || s.byte(alg_end) == 32) && alg_end - p < 32 {
+        if substr_at(s, alg_end, "PRIVATE KEY") {
+            let after_hdr = alg_end + 11
+            if has_dashes {
+                // Advance past trailing dashes on header line
+                let h = after_hdr
+                while h < n && s.byte(h) == 45 {
+                    h += 1
+                }
+                // Look for matching -----END ... PRIVATE KEY-----
+                let search = h
+                while search + 20 <= n {
+                    if substr_at(s, search, "-----END ") {
+                        let e = search + 9
+                        while e < n && (is_upper_alnum(s.byte(e)) || s.byte(e) == 32) && e - (search + 9) < 32 {
+                            if substr_at(s, e, "PRIVATE KEY") {
+                                let end_pos = e + 11
+                                while end_pos < n && s.byte(end_pos) == 45 {
+                                    end_pos += 1
+                                }
+                                return end_pos
+                            }
+                            e += 1
+                        }
+                    }
+                    search += 1
+                }
+                return h
+            }
+            return after_hdr
+        }
+        alg_end += 1
+    }
+    0
+}
+
+/// Matches AWS Access Key IDs: AKIA[0-9A-Z]{16} (case-sensitive, word-bounded).
+fn aws_akia_at(s: str, i: u64) -> u64 {
+    if !exact_at(s, i, "AKIA") {
+        return 0
+    }
+    if i + 20 > s.len() {
+        return 0
+    }
+    for k in 4..20 {
+        if !is_upper_alnum(s.byte(i + k)) {
+            return 0
+        }
+    }
+    if i + 20 < s.len() && is_word(s.byte(i + 20)) {
+        return 0
+    }
+    i + 20
+}
+
+/// Matches JWTs: eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+
+fn jwt_at(s: str, i: u64) -> u64 {
+    if !exact_at(s, i, "eyJ") {
+        return 0
+    }
+    let n = s.len()
+    let p = s.skip_bytes(i + 3) { b => is_b64url(b) }
+    if p == i + 3 || p >= n || s.byte(p) != 46 {
+        return 0
+    }
+    p += 1
+    if !substr_at(s, p, "eyJ") {
+        return 0
+    }
+    let p2 = s.skip_bytes(p + 3) { b => is_b64url(b) }
+    if p2 == p + 3 || p2 >= n || s.byte(p2) != 46 {
+        return 0
+    }
+    let p3 = s.skip_bytes(p2 + 1) { b => is_b64url(b) }
+    if p3 == p2 + 1 {
+        return 0
+    }
+    p3
+}
+
+/// Matches email addresses: local@domain.tld
+fn email_at(s: str, i: u64) -> u64 {
+    let n = s.len()
+    if i > 0 && (is_email_local(s.byte(i - 1)) || s.byte(i - 1) == 64) {
+        return 0
+    }
+    if !is_alnum(s.byte(i)) {
+        return 0
+    }
+    let p = i
+    let prev_dot = false
+    while p < n && is_email_local(s.byte(p)) {
+        let ch = s.byte(p)
+        if ch == 46 {
+            if prev_dot {
+                return 0
+            }
+            prev_dot = true
+        } else {
+            prev_dot = false
+        }
+        p += 1
+    }
+    if p == i || prev_dot || p >= n || s.byte(p) != 64 {
+        return 0
+    }
+    // Domain part after '@'
+    let d = p + 1
+    let labels: u64 = 0
+    let last_label_start = d
+    let last_label_len: u64 = 0
+    while d < n {
+        let lstart = d
+        while d < n && is_domain_char(s.byte(d)) {
+            d += 1
+        }
+        let llen = d - lstart
+        if llen == 0 || !is_alnum(s.byte(lstart)) || !is_alnum(s.byte(d - 1)) {
+            return 0
+        }
+        labels += 1
+        last_label_start = lstart
+        last_label_len = llen
+        if d < n && s.byte(d) == 46 {
+            // Check if another domain char follows the dot (otherwise trailing sentence period)
+            if d + 1 < n && is_alnum(s.byte(d + 1)) {
+                d += 1
+                continue
+            }
+        }
+        break
+    }
+    if labels < 2 || last_label_len < 2 || last_label_len > 24 {
+        return 0
+    }
+    // Final TLD label must be letters only
+    for k in 0..last_label_len {
+        if !is_alpha(s.byte(last_label_start + k)) {
+            return 0
+        }
+    }
+    if d < n && (is_word(s.byte(d)) || s.byte(d) == 64) {
+        return 0
+    }
+    d
+}
+
+fn is_phone_boundary_before(s: str, i: u64) -> bool {
+    if i == 0 {
+        return true
+    }
+    let prev = s.byte(i - 1)
+    !is_alnum(prev) && prev != 46 && prev != 95 && prev != 45 && prev != 43
+}
+
+fn is_phone_boundary_after(s: str, end: u64) -> bool {
+    if end >= s.len() {
+        return true
+    }
+    let next = s.byte(end)
+    if is_alnum(next) || next == 95 {
+        return false
+    }
+    if next == 46 && end + 1 < s.len() && is_digit(s.byte(end + 1)) {
+        return false
+    }
+    if next == 45 && end + 1 < s.len() && is_digit(s.byte(end + 1)) {
+        return false
+    }
+    true
+}
+
+fn count_digits_exact(s: str, i: u64, count: u64) -> bool {
+    if i + count > s.len() {
+        return false
+    }
+    for k in 0..count {
+        if !is_digit(s.byte(i + k)) {
+            return false
+        }
+    }
+    true
+}
+
+/// Matches US and international phone numbers while avoiding dates, versions, and IDs.
+fn phone_at(s: str, i: u64) -> u64 {
+    let n = s.len()
+    if !is_phone_boundary_before(s, i) {
+        return 0
+    }
+    let b = s.byte(i)
+    // Pattern A: International +<country><rest> (10..15 total digits)
+    if b == 43 {
+        if i + 1 >= n || s.byte(i + 1) < 49 || s.byte(i + 1) > 57 {
+            return 0
+        }
+        let p = i + 1
+        let digits: u64 = 0
+        let last_digit_end: u64 = 0
+        let prev_sep = false
+        let open_paren = false
+        while p < n && digits < 16 {
+            let ch = s.byte(p)
+            if is_digit(ch) {
+                digits += 1
+                last_digit_end = p + 1
+                prev_sep = false
+                p += 1
+            } else if ch == 45 || ch == 32 || ch == 46 {
+                if prev_sep {
+                    break
+                }
+                prev_sep = true
+                p += 1
+            } else if ch == 40 && !open_paren {
+                open_paren = true
+                prev_sep = true
+                p += 1
+            } else if ch == 41 && open_paren {
+                open_paren = false
+                prev_sep = false
+                p += 1
+            } else {
+                break
+            }
+        }
+        if digits >= 10 && digits <= 15 && !open_paren && is_phone_boundary_after(s, last_digit_end) {
+            return last_digit_end
+        }
+        return 0
+    }
+    // Pattern B: (NNN) NNN-NNNN or (NNN)NNN-NNNN or (NNN) NNN.NNNN
+    if b == 40 {
+        if !count_digits_exact(s, i + 1, 3) || i + 4 >= n || s.byte(i + 4) != 41 {
+            return 0
+        }
+        let p = i + 5
+        if p < n && (s.byte(p) == 32 || s.byte(p) == 45) {
+            p += 1
+        }
+        if !count_digits_exact(s, p, 3) {
+            return 0
+        }
+        p += 3
+        if p >= n || (s.byte(p) != 45 && s.byte(p) != 32 && s.byte(p) != 46) {
+            return 0
+        }
+        p += 1
+        if !count_digits_exact(s, p, 4) {
+            return 0
+        }
+        let end = p + 4
+        if is_phone_boundary_after(s, end) {
+            return end
+        }
+        return 0
+    }
+    // Pattern C: [1<sep>]NNN<sep>NNN<sep>NNNN where sep in {'-', '.', ' '}
+    if is_digit(b) {
+        let p = i
+        let has_one_prefix = false
+        if b == 49 && p + 1 < n && (s.byte(p + 1) == 45 || s.byte(p + 1) == 46 || s.byte(p + 1) == 32) {
+            // Check if 3-3-4 follows
+            let q = p + 2
+            if count_digits_exact(s, q, 3) && q + 3 < n {
+                let sep = s.byte(q + 3)
+                if (sep == 45 || sep == 46 || sep == 32) && count_digits_exact(s, q + 4, 3) && q + 7 < n && s.byte(q + 7) == sep && count_digits_exact(s, q + 8, 4) {
+                    let end = q + 12
+                    if is_phone_boundary_after(s, end) {
+                        return end
+                    }
+                }
+            }
+            has_one_prefix = true
+        }
+        let _ = has_one_prefix
+        if count_digits_exact(s, p, 3) && p + 3 < n {
+            let sep = s.byte(p + 3)
+            if (sep == 45 || sep == 46 || sep == 32) && count_digits_exact(s, p + 4, 3) && p + 7 < n && s.byte(p + 7) == sep && count_digits_exact(s, p + 8, 4) {
+                let end = p + 12
+                if is_phone_boundary_after(s, end) {
+                    return end
+                }
+            }
+        }
+    }
+    0
 }
 
 /// If a dotted IPv4 starts at i, returns (end, is_private); end 0 means no match.
@@ -81,6 +450,125 @@ fn ipv4_at(s: str, i: u64) -> (u64, bool) {
     (pos, private)
 }
 
+/// If an IPv6 address starts at i, returns (end, is_private).
+/// Private/special ranges redacted: ::1 (loopback), fc00::/7 (includes fd00::/8), fe80::/10 (link-local).
+fn ipv6_at(s: str, i: u64) -> (u64, bool) {
+    let n = s.len()
+    if i > 0 && (is_alnum(s.byte(i - 1)) || s.byte(i - 1) == 58) {
+        return (0, false)
+    }
+    let p = i
+    let groups: Vec<u64> = []
+    let has_double_colon = false
+    let double_colon_idx: u64 = 0
+    let colon_count: u64 = 0
+    let starts_with_dc = false
+
+    if p + 1 < n && s.byte(p) == 58 && s.byte(p + 1) == 58 {
+        has_double_colon = true
+        starts_with_dc = true
+        double_colon_idx = 0
+        colon_count += 2
+        p += 2
+        if p < n && s.byte(p) == 58 {
+            return (0, false)
+        }
+    } else if s.byte(p) == 58 {
+        return (0, false)
+    }
+
+    while p < n {
+        let gstart = p
+        let gval: u64 = 0
+        while p < n && is_hex(s.byte(p)) && p - gstart < 5 {
+            gval = gval * 16 + hex_val(s.byte(p))
+            p += 1
+        }
+        let glen = p - gstart
+        if glen == 0 {
+            break
+        }
+        if glen > 4 {
+            return (0, false)
+        }
+        groups.push(gval)
+        if p < n && s.byte(p) == 58 {
+            if p + 1 < n && s.byte(p + 1) == 58 {
+                if has_double_colon {
+                    return (0, false)
+                }
+                has_double_colon = true
+                double_colon_idx = groups.len()
+                colon_count += 2
+                p += 2
+                if p < n && s.byte(p) == 58 {
+                    return (0, false)
+                }
+                // Trailing :: allowed (e.g. fe80::)
+                if p >= n || !is_hex(s.byte(p)) {
+                    break
+                }
+            } else if p + 1 < n && is_hex(s.byte(p + 1)) {
+                colon_count += 1
+                p += 1
+            } else {
+                // Single trailing ':' is punctuation (e.g. "fd00::1: ok"), stop before it
+                break
+            }
+        } else {
+            break
+        }
+    }
+
+    // Optional zone identifier (e.g. %eth0)
+    if p < n && s.byte(p) == 37 {
+        let zstart = p + 1
+        let zend = s.skip_bytes(zstart) { b => is_alnum(b) || b == 45 || b == 95 }
+        if zend > zstart {
+            p = zend
+        }
+    }
+
+    if colon_count < 2 {
+        return (0, false)
+    }
+    if p < n && (is_alnum(s.byte(p)) || s.byte(p) == 58) {
+        return (0, false)
+    }
+    if has_double_colon {
+        if groups.len() >= 8 {
+            return (0, false)
+        }
+    } else {
+        if groups.len() != 8 {
+            return (0, false)
+        }
+    }
+
+    // Determine if loopback (::1), ULA (fc00::/7), or link-local (fe80::/10)
+    let is_loopback = if starts_with_dc {
+        groups.len() == 1 && groups[0] == 1
+    } else if !has_double_colon && groups.len() == 8 {
+        groups[0] == 0 && groups[1] == 0 && groups[2] == 0 && groups[3] == 0 && groups[4] == 0 && groups[5] == 0 && groups[6] == 0 && groups[7] == 1
+    } else if has_double_colon && double_colon_idx > 0 && groups.len() > double_colon_idx {
+        let all_zero = true
+        for k in 0..(groups.len() - 1) {
+            if groups[k] != 0 {
+                all_zero = false
+            }
+        }
+        all_zero && groups[groups.len() - 1] == 1
+    } else {
+        false
+    }
+
+    let first_group = if !starts_with_dc && !groups.is_empty() { groups[0] } else { 0 }
+    let is_ula = !starts_with_dc && first_group >= 0xfc00 && first_group <= 0xfdff
+    let is_link_local = !starts_with_dc && first_group >= 0xfe80 && first_group <= 0xfebf
+
+    (p, is_loopback || is_ula || is_link_local)
+}
+
 /// Assignment keys whose 32+ char values are treated as secrets.
 fn key_at(s: str, i: u64) -> u64 {
     let keys = ["api_key", "apikey", "api-key", "secret", "token", "password", "passwd", "auth"]
@@ -104,7 +592,8 @@ fn key_at(s: str, i: u64) -> u64 {
     0
 }
 
-/// Redacts common secret patterns; returns (scrubbed text, redaction count).
+/// Redacts common secret & PII patterns; returns (scrubbed text, redaction count).
+/// Pattern parity includes LowcountryDigitalWorks/.github/workflow-templates/secret-pattern-check.yml.
 pub fn redact(s: str) -> (str, u64) {
     let out = std.bytes.Bytes.new()
     let count: u64 = 0
@@ -112,10 +601,20 @@ pub fn redact(s: str) -> (str, u64) {
     let n = s.len()
     while i < n {
         let b = s.byte(i)
-        let hit_start = 0
-        let hit_end = 0
-        // Bearer <token>
-        if lit_at(s, i, "bearer") {
+        let hit_start: u64 = 0
+        let hit_end: u64 = 0
+
+        // 1. PEM private keys (secret-pattern-check parity)
+        if b == 45 || b == 66 {
+            let pend = pem_private_key_at(s, i)
+            if pend > 0 {
+                hit_start = i
+                hit_end = pend
+            }
+        }
+
+        // 2. Bearer <token>
+        if hit_end == 0 && lit_at(s, i, "bearer") {
             let p = skip_spaces(s, i + 6)
             if p > i + 6 {
                 let run = tok_run(s, p)
@@ -125,9 +624,32 @@ pub fn redact(s: str) -> (str, u64) {
                 }
             }
         }
-        // Known token prefixes
+
+        // 3. AWS Access Key IDs (AKIA[0-9A-Z]{16})
+        if hit_end == 0 && b == 65 {
+            let aend = aws_akia_at(s, i)
+            if aend > 0 {
+                hit_start = i
+                hit_end = aend
+            }
+        }
+
+        // 4. JWTs (eyJ....eyJ.......)
+        if hit_end == 0 && b == 101 {
+            let jend = jwt_at(s, i)
+            if jend > 0 {
+                hit_start = i
+                hit_end = jend
+            }
+        }
+
+        // 5. Known token prefixes (GitHub, OpenAI, Stripe, Tailscale, Slack)
         if hit_end == 0 {
-            let prefixes = ["github_pat_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "sk_live_", "sk_test_", "sk-", "tskey-"]
+            let prefixes = [
+                "github_pat_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_",
+                "sk_live_", "sk_test_", "sk-", "tskey-",
+                "xoxb-", "xoxp-", "xoxa-", "xoxr-", "xoxs-", "xapp-"
+            ]
             for pre in prefixes {
                 if hit_end == 0 && lit_at(s, i, pre) {
                     let run = tok_run(s, i + pre.len())
@@ -138,8 +660,9 @@ pub fn redact(s: str) -> (str, u64) {
                 }
             }
         }
-        // KEY=<32+ chars>
-        if hit_end == 0 && (is_alnum(b)) {
+
+        // 6. KEY=<32+ chars>
+        if hit_end == 0 && is_alnum(b) {
             let v = key_at(s, i)
             if v > 0 {
                 let run = tok_run(s, v)
@@ -149,7 +672,17 @@ pub fn redact(s: str) -> (str, u64) {
                 }
             }
         }
-        // Private / CGNAT / loopback IPv4
+
+        // 7. Email addresses
+        if hit_end == 0 && is_alnum(b) {
+            let eend = email_at(s, i)
+            if eend > 0 {
+                hit_start = i
+                hit_end = eend
+            }
+        }
+
+        // 8. Private / CGNAT / loopback / link-local IPv4
         if hit_end == 0 && is_digit(b) {
             let (end, private) = ipv4_at(s, i)
             if end > 0 && private {
@@ -157,6 +690,25 @@ pub fn redact(s: str) -> (str, u64) {
                 hit_end = end
             }
         }
+
+        // 9. Private / link-local / loopback IPv6 (::1, fc00::/7, fd00::/8, fe80::/10)
+        if hit_end == 0 && (is_hex(b) || b == 58) {
+            let (end, private) = ipv6_at(s, i)
+            if end > 0 && private {
+                hit_start = i
+                hit_end = end
+            }
+        }
+
+        // 10. US & international phone numbers
+        if hit_end == 0 && (b == 43 || b == 40 || is_digit(b)) {
+            let phend = phone_at(s, i)
+            if phend > 0 {
+                hit_start = i
+                hit_end = phend
+            }
+        }
+
         if hit_end > 0 {
             out.push_str(s[i..hit_start])
             out.push_str("[REDACTED]")
@@ -206,8 +758,32 @@ test "redacts bearer and prefixed tokens" {
     assert c == 2
 }
 
-test "keeps ordinary text and public IPs" {
-    let (o, c) = redact("SampleApp v0.2.1 ok on 8.8.8.8 and 172.15.0.1; task-list, risk-free")
-    assert o == "SampleApp v0.2.1 ok on 8.8.8.8 and 172.15.0.1; task-list, risk-free"
+test "redacts aws akia and slack tokens" {
+    let (o, c) = redact("aws=AKIAIOSFODNN7EXAMPLE slack=xoxb-FAKE-0000-synthetic-bot app=xapp-1-A0000000000-0000000000000-fakefakefake")
+    assert o == "aws=[REDACTED] slack=[REDACTED] app=[REDACTED]"
+    assert c == 3
+}
+
+test "redacts jwt email and phone numbers" {
+    let (o, c) = redact("jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZW1vIn0.FAKE_SIG_0123 mail=alex.demo@example.invalid tel=+1-843-555-0199 alt=(843) 555-0142")
+    assert o == "jwt=[REDACTED] mail=[REDACTED] tel=[REDACTED] alt=[REDACTED]"
+    assert c == 4
+}
+
+test "redacts private ipv6 and preserves public ipv6" {
+    let (o, c) = redact("ula=fd12:3456:789a::1 fc=fc00::42 ll=fe80::1%eth0 lo=::1 pub=2001:4860:4860::8888")
+    assert o == "ula=[REDACTED] fc=[REDACTED] ll=[REDACTED] lo=[REDACTED] pub=2001:4860:4860::8888"
+    assert c == 4
+}
+
+test "redacts pem private key blocks" {
+    let (o, c) = redact("before -----BEGIN RSA PRIVATE KEY-----\nSYNTHETIC_FAKE_BODY\n-----END RSA PRIVATE KEY----- after")
+    assert o == "before [REDACTED] after"
+    assert c == 1
+}
+
+test "keeps ordinary text, public IPs, versions, dates, and harmless IDs" {
+    let (o, c) = redact("SampleApp v0.2.1 on 2026-12-28T13:45:00Z ok on 8.8.8.8, 172.15.0.1, 2001:db8::1; INV-2026-0042, task-list, risk-free")
+    assert o == "SampleApp v0.2.1 on 2026-12-28T13:45:00Z ok on 8.8.8.8, 172.15.0.1, 2001:db8::1; INV-2026-0042, task-list, risk-free"
     assert c == 0
 }

@@ -1,15 +1,26 @@
 SampleOps receipt 2026-12-28 (SYNTHETIC TEST FIXTURE - all values fake)
 job: sample-job-v0.2.1-smoke   status: ok   duration: 1.42s
 request: GET https://example.invalid/api/health from 192.168.50.23 via tailnet 100.101.102.103
+ipv6-internal: ula fd12:3456:789a::1, fc00::42, link-local fe80::1ff:fe23:4567:890a%eth0, loopback ::1
 Authorization: Bearer fakeBearer.Token-0123456789abcdef
 x-github: ghp_FAKE0000fake1111FAKE2222fake3333
 fine-grained: github_pat_FAKE0000000000000000_fakefakefakefake1234
 openai: sk-FAKEfake0123456789FAKEfake
 stripe: sk_live_FAKEFAKEFAKEFAKE0000 and sk_test_FAKEFAKEFAKE1111
 tailscale: tskey-auth-FAKEFAKEFAKE-0123456789abcdef
+aws-access-key: AKIAIOSFODNN7EXAMPLE
+slack-bot: xoxb-FAKE-0000-synthetic-bot-token
+slack-app: xapp-1-A0000000000-0000000000000-fakefakefakefakefakefake
+jwt-session: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzeW50aGV0aWMtZGVtbyIsImV4cCI6MTc5OTk5OTk5OX0.FAKE_SIGNATURE_0123456789abcdef
+contact-email: alex.synthetic@example.invalid
+contact-phone-us: (843) 555-0142 and 843-555-0188 and +1-843-555-0199
+contact-phone-intl: +44 20 7946 0958
 API_KEY=0123456789abcdef0123456789abcdef01234567
 SECRET: "ZmFrZUJhc2U2NFNlY3JldFZhbHVlMDEyMzQ1Njc4OQ=="
 {"token": "fake_token_value_0123456789_fake_token_value"}
+-----BEGIN RSA PRIVATE KEY-----
+SYNTHETIC-FAKE-KEY-BODY-NOT-REAL-00000000
+-----END RSA PRIVATE KEY-----
 short: TOKEN=abc123 (under 32 chars, left as-is)
-public dns 8.8.8.8 and version 1.2.3.4 and 172.15.9.9 stay visible
+public dns 8.8.8.8, 2001:4860:4860::8888, version 1.2.3.4, and 172.15.9.9 stay visible
 notes: normal text, punctuation! SampleApp receipt intact - task-list ok.

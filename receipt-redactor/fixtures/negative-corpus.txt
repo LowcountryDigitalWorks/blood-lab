@@ -1,0 +1,9 @@
+SampleOps negative corpus 2026-12-28 (SYNTHETIC - ZERO REDACTIONS EXPECTED)
+versions: v0.2.1, v1.2.3.4, 2026.12.28, blood 0.0.25, node 20.18.1
+timestamps: 2026-12-28, 2026-12-28T13:45:00Z, 12:34:56, 08:00:00
+public-ipv4: 8.8.8.8, 1.1.1.1, 172.15.9.9, 172.32.0.1, 192.167.1.1, 100.63.255.254, 169.253.0.1
+public-ipv6: 2001:4860:4860::8888, 2606:4700:4700::1111, 2001:db8::1
+harmless-ids: INV-2026-0042, ORD-100-200, PRJ-843-99, ZIP-29902, build-0042
+short-assignments: TOKEN=abc123, API_KEY=short_dev_val, status=ok, env=staging
+normal-words: task-list, risk-free, desktop-app, @mention, user@localhost, https://example.invalid/docs/v2
+metrics: latency=14.2ms, memory=128MB, pass_rate=100%, count=42
