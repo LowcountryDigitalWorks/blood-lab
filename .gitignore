@@ -24,3 +24,4 @@ build/
 out/
 *.pdf
 bloodpdf-demo/preview-*.png
+bloodpdf-demo/evidence-pack-synthetic.html

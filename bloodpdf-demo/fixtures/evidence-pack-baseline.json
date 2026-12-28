@@ -1,0 +1,11 @@
+{
+  "bloodpdf": "1.1.0",
+  "document": "evidence-pack-synthetic",
+  "fonts": [
+    "DejaVuSans.ttf",
+    "DejaVuSans-Bold.ttf"
+  ],
+  "sha256": "3f50bb60b23c658a4964c1f1a110c757a778c1eba23a5df8b4185c284f076b53",
+  "pageCount": 3,
+  "warnings": []
+}

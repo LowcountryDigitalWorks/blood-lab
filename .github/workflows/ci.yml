@@ -89,10 +89,31 @@ jobs:
           test "$bad_status" -eq 2
           python3 tests/diff_test.py
 
-      - name: bloodpdf-demo (SHA-256 determinism verification)
+      - name: bloodpdf-demo (schema validation and SHA-256 determinism)
         working-directory: bloodpdf-demo
         run: |
           set -euo pipefail
           node --version
           npm ci --no-audit --no-fund
+          node validate-evidence-pack.mjs
           node verify-determinism.mjs
+
+  bloodpdf-shadow:
+    name: bloodpdf@1.1.0 shadow comparison
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Render 3x and compare deterministic baseline
+        working-directory: bloodpdf-demo
+        run: |
+          set -euo pipefail
+          node --version
+          npm ci --no-audit --no-fund
+          node validate-evidence-pack.mjs
+          node shadow-compare.mjs

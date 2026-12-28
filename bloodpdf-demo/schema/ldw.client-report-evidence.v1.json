@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lowcountrydigitalworks.com/schemas/ldw.client-report-evidence.v1.json",
+  "title": "LDW client-report evidence V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "report_id",
+    "client_ref",
+    "report_period",
+    "report_type",
+    "contracted_services",
+    "reporting_contract",
+    "generated_at",
+    "source_coverage",
+    "observations",
+    "work_completed",
+    "open_items",
+    "recommendation_candidates",
+    "decisions_required",
+    "planned_next_period",
+    "evidence_refs"
+  ],
+  "properties": {
+    "schema_version": {"const": "ldw.client-report-evidence.v1"},
+    "report_id": {"$ref": "#/$defs/id160"},
+    "client_ref": {"$ref": "#/$defs/id160"},
+    "site_ref": {"$ref": "#/$defs/id160"},
+    "report_period": {"$ref": "#/$defs/reportPeriod"},
+    "report_type": {"const": "recurring-service"},
+    "contracted_services": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/serviceId"}
+    },
+    "reporting_contract": {"$ref": "#/$defs/reportingContract"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "source_coverage": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/sourceCoverage"}
+    },
+    "observations": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/observation"}
+    },
+    "work_completed": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/workCompleted"}
+    },
+    "open_items": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/openItem"}
+    },
+    "recommendation_candidates": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/recommendation"}
+    },
+    "decisions_required": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/decision"}
+    },
+    "planned_next_period": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/plan"}
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/evidenceRef"}
+    }
+  },
+  "$defs": {
+    "id160": {"type": "string", "minLength": 1, "maxLength": 160},
+    "serviceId": {"type": "string", "minLength": 1, "maxLength": 500},
+    "text2000": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "refIdArray": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 500}
+    },
+    "scopedOptional": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "reportPeriod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "timezone"],
+      "properties": {
+        "start": {"type": "string", "format": "date"},
+        "end": {"type": "string", "format": "date"},
+        "timezone": {"type": "string", "minLength": 1, "maxLength": 80}
+      }
+    },
+    "reportingContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile_id", "required", "cadence", "service_ids", "authority_ref", "customer_copy"],
+      "properties": {
+        "profile_id": {"const": "recurring-service-v1"},
+        "required": {"type": "boolean"},
+        "cadence": {"enum": ["monthly", "quarterly", "event", "decision-gate", "closeout", "manual"]},
+        "service_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/serviceId"}
+        },
+        "authority_ref": {"type": "string", "minLength": 1, "maxLength": 500},
+        "customer_copy": {"type": "boolean"}
+      }
+    },
+    "sourceCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "expected", "state", "observed_at", "window_start", "window_end", "coverage_note", "evidence_refs"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id160"},
+        "expected": {"type": "boolean"},
+        "state": {"enum": ["available", "partial", "stale", "unavailable", "not-applicable", "not-authorized"]},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "window_start": {"type": "string", "format": "date"},
+        "window_end": {"type": "string", "format": "date"},
+        "coverage_note": {"type": "string", "minLength": 1, "maxLength": 1000},
+        "evidence_refs": {"$ref": "#/$defs/refIdArray"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "observationValue": {
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observation_id", "source_id", "category", "kind", "state", "severity", "summary", "business_relevance", "current_value", "observed_at", "evidence_refs"],
+      "properties": {
+        "observation_id": {"$ref": "#/$defs/id160"},
+        "source_id": {"$ref": "#/$defs/id160"},
+        "category": {"type": "string", "minLength": 1, "maxLength": 120},
+        "kind": {"type": "string", "minLength": 1, "maxLength": 120},
+        "state": {"enum": ["verified", "observed", "owner-confirmation-needed"]},
+        "severity": {"enum": ["informational", "low", "medium", "high", "critical"]},
+        "status": {"type": "string", "minLength": 1, "maxLength": 80},
+        "summary": {"$ref": "#/$defs/text2000"},
+        "business_relevance": {"$ref": "#/$defs/text2000"},
+        "current_value": {"$ref": "#/$defs/observationValue"},
+        "previous_value": {"$ref": "#/$defs/observationValue"},
+        "unit": {"type": "string", "minLength": 1, "maxLength": 160},
+        "trend": {"enum": ["increased", "decreased", "unchanged", "new"]},
+        "first_seen_at": {"type": "string", "format": "date-time"},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "evidence_refs": {"$ref": "#/$defs/refIdArray"},
+        "reverification_ref": {"$ref": "#/$defs/id160"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "workCompleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "service_id", "summary", "completed_at", "scope", "evidence_refs"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/id160"},
+        "service_id": {"$ref": "#/$defs/serviceId"},
+        "summary": {"$ref": "#/$defs/text2000"},
+        "completed_at": {"type": "string", "format": "date-time"},
+        "scope": {"const": "included"},
+        "evidence_refs": {"$ref": "#/$defs/refIdArray"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "openItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_id", "summary", "scope", "status", "evidence_refs"],
+      "properties": {
+        "item_id": {"$ref": "#/$defs/id160"},
+        "service_id": {"$ref": "#/$defs/serviceId"},
+        "summary": {"$ref": "#/$defs/text2000"},
+        "scope": {"enum": ["included", "separately-scoped"]},
+        "status": {"type": "string", "minLength": 1, "maxLength": 80},
+        "evidence_refs": {"$ref": "#/$defs/refIdArray"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recommendation_id", "priority", "summary", "why", "trigger_refs", "cost_state", "confidence", "owner_decision_required"],
+      "properties": {
+        "recommendation_id": {"$ref": "#/$defs/id160"},
+        "priority": {"enum": ["low", "medium", "high"]},
+        "summary": {"$ref": "#/$defs/text2000"},
+        "why": {"$ref": "#/$defs/text2000"},
+        "trigger_refs": {"$ref": "#/$defs/refIdArray"},
+        "cost_state": {"enum": ["included", "separate-scope", "unknown"]},
+        "confidence": {"enum": ["low", "medium", "high"]},
+        "owner_decision_required": {"type": "boolean"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision_id", "summary", "requested_from", "state", "authority_ref", "evidence_refs"],
+      "properties": {
+        "decision_id": {"$ref": "#/$defs/id160"},
+        "summary": {"$ref": "#/$defs/text2000"},
+        "requested_from": {"enum": ["customer", "shared", "owner", "internal"]},
+        "state": {"enum": ["open", "answered", "withdrawn"]},
+        "authority_ref": {"type": "string", "minLength": 1, "maxLength": 500},
+        "evidence_refs": {"$ref": "#/$defs/refIdArray"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan_id", "service_id", "summary", "state", "authority_ref", "evidence_refs"],
+      "properties": {
+        "plan_id": {"$ref": "#/$defs/id160"},
+        "service_id": {"$ref": "#/$defs/serviceId"},
+        "summary": {"$ref": "#/$defs/text2000"},
+        "state": {"enum": ["planned", "conditional"]},
+        "decision_ref": {"$ref": "#/$defs/id160"},
+        "authority_ref": {"type": "string", "minLength": 1, "maxLength": 500},
+        "evidence_refs": {"$ref": "#/$defs/refIdArray"},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"}
+      }
+    },
+    "evidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref_id", "ref", "role", "classification", "client_ref"],
+      "properties": {
+        "ref_id": {"$ref": "#/$defs/id160"},
+        "ref": {"type": "string", "minLength": 1, "maxLength": 1200},
+        "role": {"enum": ["authority", "provenance", "transport"]},
+        "classification": {"enum": ["internal-only", "client-safe"]},
+        "client_ref": {"$ref": "#/$defs/id160"},
+        "site_ref": {"$ref": "#/$defs/id160"},
+        "artifact_sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"}
+      }
+    }
+  }
+}

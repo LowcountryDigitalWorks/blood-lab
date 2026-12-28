@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEngine } from 'bloodpdf';
 import { renderEvidencePackHtml } from './render-evidence-pack.mjs';
+import { validateFixtureFile } from './validate-evidence-pack.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RUNS = 3;
@@ -47,11 +48,13 @@ async function verifyDoc(name, html, css) {
   return true;
 }
 
+const validation = validateFixtureFile();
+console.log(JSON.stringify({ validation: validation.result }));
+
 const sampleHtml = readFileSync(join(__dirname, 'ldw-sample.html'), 'utf8');
 const sampleCss = readFileSync(join(__dirname, 'ldw-sample.css'), 'utf8');
 
-const pack = JSON.parse(readFileSync(join(__dirname, 'fixtures/evidence-pack-synthetic.json'), 'utf8'));
-const packHtml = renderEvidencePackHtml(pack);
+const packHtml = renderEvidencePackHtml(validation.pack);
 const packCss = readFileSync(join(__dirname, 'evidence-pack.css'), 'utf8');
 
 const okSample = await verifyDoc('ldw-sample', sampleHtml, sampleCss);
