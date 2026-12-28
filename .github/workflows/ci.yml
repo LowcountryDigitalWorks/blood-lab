@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   blood:
-    name: blood check and test
+    name: blood check, test, differential, and determinism
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,7 +36,7 @@ jobs:
           echo "$(dirname "$blood_bin")" >> "$GITHUB_PATH"
           "$blood_bin" --version
 
-      - name: ledger-validator
+      - name: ledger-validator (check, test, build, differential)
         working-directory: ledger-validator
         run: |
           set -euo pipefail
@@ -44,15 +44,34 @@ jobs:
           blood test
           blood build
           ./ledger_validator fixtures/valid-ledger.json
+          ./ledger_validator --json fixtures/valid-ledger.json
           set +e
           ./ledger_validator fixtures/invalid-ledger.json
           status=$?
           set -e
           test "$status" -eq 1
+          python3 tests/diff_test.py
 
-      - name: receipt-redactor
+      - name: receipt-redactor (check, test, build, positive + negative fixtures)
         working-directory: receipt-redactor
         run: |
           set -euo pipefail
           blood check
           blood test
+          blood build
+          ./receipt_redactor fixtures/receipt-synthetic.txt > /tmp/pos_out.txt 2> /tmp/pos_err.txt
+          cat /tmp/pos_err.txt
+          grep -q "26 redaction(s)" /tmp/pos_err.txt
+          ! grep -qE "AKIAIOSFODNN7EXAMPLE|xoxb-|xapp-|eyJhbGci|alex\.synthetic@example\.invalid|843-555-0199|fd12:3456|BEGIN RSA PRIVATE KEY" /tmp/pos_out.txt
+          ./receipt_redactor fixtures/negative-corpus.txt > /tmp/neg_out.txt 2> /tmp/neg_err.txt
+          cat /tmp/neg_err.txt
+          grep -q "0 redaction(s)" /tmp/neg_err.txt
+          diff -u fixtures/negative-corpus.txt /tmp/neg_out.txt
+
+      - name: bloodpdf-demo (SHA-256 determinism verification)
+        working-directory: bloodpdf-demo
+        run: |
+          set -euo pipefail
+          node --version
+          npm ci --no-audit --no-fund
+          node verify-determinism.mjs

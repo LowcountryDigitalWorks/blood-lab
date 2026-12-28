@@ -2,6 +2,7 @@ namespace ledger_validator
 
 /// Outcome of validating one ledger document.
 pub struct Report {
+    pub schema_version: Option<str>,
     pub total: u64,
     pub statuses: Map<str, u64>,
     pub dup_ids: Vec<str>,
@@ -44,13 +45,35 @@ fn tally(mut seen: Map<str, u64>, mut dups: Vec<str>, key: str) {
     }
 }
 
-/// Validates a ledger JSON document: required fields, duplicate ids, duplicate urls.
+fn is_supported_schema_version(v: str) -> bool {
+    v == "1.0" || v == "2.0"
+}
+
+/// Validates a ledger JSON document: schema_version, required fields, duplicate ids, duplicate urls.
 pub fn validate(text: str) -> Report fails { std.json.Bad } {
-    let rep = Report { total: 0, statuses: Map.new(), dup_ids: [], dup_urls: [], problems: [] }
+    let rep = Report {
+        schema_version: .None,
+        total: 0,
+        statuses: Map.new(),
+        dup_ids: [],
+        dup_urls: [],
+        problems: [],
+    }
     let root = std.json.Cursor.new(std.bytes.of_str(text))
     let items = if root.kind()? == .Array {
         root
     } else if root.kind()? == .Object {
+        if root.get_field("schema_version")? is .Some(sv) {
+            if sv.kind()? == .Str {
+                let ver = sv.as_str()?
+                rep.schema_version = .Some(ver.clone())
+                if !is_supported_schema_version(ver) {
+                    rep.problems.push("unsupported schema_version \"$ver\" (supported: 1.0, 2.0)")
+                }
+            } else {
+                rep.problems.push("schema_version must be a string")
+            }
+        }
         if root.get_field("items")? is .Some(c) {
             c
         } else {
@@ -107,9 +130,70 @@ pub fn is_valid(r: Report) -> bool {
     r.problems.is_empty() && r.dup_ids.is_empty() && r.dup_urls.is_empty()
 }
 
-/// Renders the concise summary.
+/// Returns a deterministic flat list of all errors (problems + duplicate ids + duplicate urls).
+pub fn all_errors(r: Report) -> Vec<str> {
+    let errs: Vec<str> = []
+    for p in r.problems {
+        errs.push(p.clone())
+    }
+    for d in r.dup_ids {
+        errs.push("duplicate id: $d")
+    }
+    for d in r.dup_urls {
+        errs.push("duplicate url: $d")
+    }
+    errs
+}
+
+fn json_escape(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(34)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34 {
+            out.push_str("\\\"")
+        } else if b == 92 {
+            out.push_str("\\\\")
+        } else if b == 10 {
+            out.push_str("\\n")
+        } else if b == 13 {
+            out.push_str("\\r")
+        } else if b == 9 {
+            out.push_str("\\t")
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34)
+    out.to_str() ?? "\"\""
+}
+
+/// Renders deterministic JSON summary.
+pub fn summary_json(r: Report) -> str {
+    let errs = all_errors(r)
+    let valid_str = if errs.is_empty() { "true" } else { "false" }
+    let sv_str = if r.schema_version is .Some(v) {
+        json_escape(v)
+    } else {
+        "null"
+    }
+    let out = "{\"valid\":$valid_str,\"schema_version\":$sv_str,\"item_count\":${r.total},\"error_count\":${errs.len()},\"errors\":["
+    for i in 0..errs.len() {
+        if i > 0 {
+            out.push(",")
+        }
+        out.push(json_escape(errs[i]))
+    }
+    out.push("]}\n")
+    out
+}
+
+/// Renders the concise human-readable summary.
 pub fn summary(r: Report, source: str) -> str {
     let out = "ledger-validator: $source\n"
+    if r.schema_version is .Some(v) {
+        out.push("schema_version: $v\n")
+    }
     out.push("items: ${r.total}\n")
     out.push("status:")
     for k in r.statuses.keys() {
@@ -132,20 +216,35 @@ pub fn summary(r: Report, source: str) -> str {
     out
 }
 
-/// Usage: ledger-validator [FILE|-]  (reads stdin when FILE is omitted or "-").
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+/// Usage: ledger-validator [--json] [FILE|-]  (stdin when omitted). Exit 0 valid, 1 invalid, 2 error.
+pub fn main() -> u8 {
     provide { std.sys.Host } {
         let args = std.os.args()
-        let from_stdin = args.is_empty() || args[0] == "-"
-        let source = if from_stdin { "<stdin>" } else { args[0] }
+        let json_mode = false
+        let file_arg: Option<str> = .None
+        for a in args {
+            if a == "--json" {
+                json_mode = true
+            } else if file_arg is .None {
+                file_arg = .Some(a.clone())
+            }
+        }
+        let from_stdin = if file_arg is .Some(f) { f == "-" } else { true }
+        let source = if from_stdin {
+            "<stdin>"
+        } else if file_arg is .Some(f) {
+            f
+        } else {
+            "<stdin>"
+        }
         let text = try {
             if from_stdin {
                 std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
             } else {
-                std.sys.Fs.read_text(args[0])?
+                std.sys.Fs.read_text(source)?
             }
         } catch {
-            e => {
+            _ => {
                 std.sys.Stdio.eprintln("ledger-validator: cannot read $source")
                 return 2
             },
@@ -153,13 +252,18 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
         let rep = try {
             validate(text)?
         } catch {
-            e => {
+            _ => {
                 std.sys.Stdio.eprintln("ledger-validator: invalid JSON in $source")
                 return 2
             },
         }
+        let rendered = if json_mode {
+            summary_json(rep)
+        } else {
+            summary(rep, source)
+        }
         try {
-            std.sys.Stdio.write_out(summary(rep, source))?
+            std.sys.Stdio.write_out(rendered)?
         } catch {
             _ => {
                 return 2
@@ -170,15 +274,25 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
 }
 
 test "valid ledger passes" {
-    let r = validate("{\"items\":[{\"id\":\"a\",\"name\":\"A\",\"status\":\"queued\",\"url\":\"https://x/a\"},{\"id\":\"b\",\"title\":\"B\",\"status\":\"skip\",\"bucket\":\"gap\"}]}")?
+    let r = validate("{\"schema_version\":\"1.0\",\"items\":[{\"id\":\"a\",\"name\":\"A\",\"status\":\"queued\",\"url\":\"https://x/a\"},{\"id\":\"b\",\"title\":\"B\",\"status\":\"skip\",\"bucket\":\"gap\"}]}")?
     assert r.total == 2
     assert is_valid(r)
 }
 
-test "duplicates and missing fields fail" {
+test "schema_version 2.0 passes and unsupported version fails" {
+    let ok = validate("{\"schema_version\":\"2.0\",\"items\":[]}")?
+    assert is_valid(ok)
+    let bad = validate("{\"schema_version\":\"9.9\",\"items\":[]}")?
+    assert !is_valid(bad)
+    assert bad.problems.len() == 1
+}
+
+test "duplicates and missing fields fail and json summary is deterministic" {
     let r = validate("[{\"id\":\"a\",\"name\":\"A\",\"status\":\"queued\",\"url\":\"https://x/a\"},{\"id\":\"a\",\"status\":\"queued\",\"url\":\"https://X/a\"}]")?
     assert r.dup_ids.len() == 1
     assert r.dup_urls.len() == 1
     assert r.problems.len() == 1
     assert !is_valid(r)
+    let j = summary_json(r)
+    assert j == "{\"valid\":false,\"schema_version\":null,\"item_count\":2,\"error_count\":3,\"errors\":[\"item #1 missing required field \\\"name\\\"/\\\"title\\\"\",\"duplicate id: a\",\"duplicate url: https://x/a\"]}\n"
 }
