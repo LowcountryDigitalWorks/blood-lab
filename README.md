@@ -118,6 +118,22 @@ Features:
 - Exit code `0` means valid, `1` means invalid, and `2` means unreadable input, malformed JSON, or a usage error.
 - Known boundary: the Blood JSON parser decodes unpaired surrogate escapes as U+FFFD, whereas JavaScript keeps the lone surrogate; such inputs can differ from the TypeScript source only in the echoed `originalDisplayFilename`.
 
+### sx-evidence-verifier (v0.1 — Phase 3a shadow differential port)
+
+Read-only, non-production shadow differential port of transfer-evidence rules in [LowcountryDigitalWorks/secure-exchange](https://github.com/LowcountryDigitalWorks/secure-exchange) at commit `a0650ec49ee43ac2ef249293908507208956942c`:
+
+- `completion` (alias `evaluateCompletionPolicy`): ports `src/domain/policy.ts` `evaluateCompletionPolicy`. It checks policy deployment scope, waiver rules, attestation deployment/thread, completion policy, outcome, destination category, authorized actors, and supersession/invalidation controls. It returns the first qualifying attestation, preserving input order.
+- `control` (alias `validateAttestationControl`): ports the deterministic `validateControl` rules in `src/adapters/in-memory-workflow-store.ts`. A supersession needs a distinct replacement in the same deployment and thread; an invalidation must not name a replacement; an attestation can be controlled only once.
+- `history`: a lab-only replay that applies the same control rules to an ordered `controls` array, starting with an empty history.
+
+Input is a JSON object with `operation` and the fields for that operation. `completion` takes `deploymentId`, `threadId`, `policy`, `attestations`, `controls`, and `authorizedAttestationActorRefs` (a JSON array representing the TypeScript `ReadonlySet`). `control` takes `attestations`, existing `controls`, and the proposed `control`. `history` takes `attestations` and `controls`. See `sx-evidence-verifier/fixtures/` for complete synthetic examples.
+
+Unlike the TypeScript functions, which assume already-typed records, this CLI requires every consumed field to have the declared type and validates all of them before evaluation. Additional record fields are ignored. Duplicate JSON keys follow the parser's last-value behavior. Unpaired surrogate escapes are decoded by Blood as U+FFFD.
+
+`--json` returns `valid`, the canonical `operation`, `qualifying_attestation_id`, `error_code`, `errors`, and `error_count`; the default output is human-readable. The CLI reads one file or stdin. Exit code `0` means allowed or valid, `1` means denied or invalid, and `2` means unreadable input, malformed JSON, or a usage error. `sx-evidence-verifier/tests/diff_test.py` compares byte-identical output and exit codes with `tests/reference_validator.py` across fixed synthetic fixtures, seeded generated cases, and CLI edge cases.
+
+This package does not authenticate actors, verify cryptographic signatures, write workflow state, or complete threads. Like the source, it does not reject cyclic supersession chains by itself; every controlled attestation is disqualified during completion evaluation.
+
 ### bloodpdf-demo
 
 Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md` and `bloodpdf-demo/README.md`):
@@ -132,8 +148,8 @@ Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sa
 
 ## Requirements
 
-- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, `dc-export-validator`, and `sx-attachment-metadata`
-- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, `dc-export-validator/tests/diff_test.py`, and `sx-attachment-metadata/tests/diff_test.py`
+- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, `dc-export-validator`, `sx-attachment-metadata`, and `sx-evidence-verifier`
+- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, `dc-export-validator/tests/diff_test.py`, `sx-attachment-metadata/tests/diff_test.py`, and `sx-evidence-verifier/tests/diff_test.py`
 - Node.js 20 or newer for `bloodpdf-demo`
 
 ## Build and test
@@ -164,6 +180,11 @@ blood check && blood test && blood build
 ./sx_attachment_metadata --json fixtures/src01-normalizes-bounded-declared-metadata.json
 python3 tests/diff_test.py
 
+cd ../sx-evidence-verifier
+blood check && blood test && blood build
+./sx_evidence_verifier --json fixtures/valid-completion.json
+python3 tests/diff_test.py
+
 cd ../bloodpdf-demo
 npm ci
 node validate-evidence-pack.mjs
@@ -174,7 +195,14 @@ node shadow-compare.mjs
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all five Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, 133-case `dc-export-validator`, and 383-case `sx-attachment-metadata` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
+`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all six Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, 133-case `dc-export-validator`, 383-case `sx-attachment-metadata`, and 380-case `sx-evidence-verifier` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
+
+## Roadmap
+
+- Completed: Phases 1–2b (initial validators, redaction, PDF determinism), Phase 2c (attachment metadata), Phase 3a (transfer-evidence verification).
+- Next candidate: Phase 3b — a read-only Blood prototype for secure-exchange thread lifecycle transitions (`src/domain/thread.ts`), with the same synthetic differential testing.
+- Later candidates: a unified local test harness and an evaluation of Blood WebAssembly builds.
+- Production promotion remains out of scope until Blood matures and passes security audits.
 
 ## License
 

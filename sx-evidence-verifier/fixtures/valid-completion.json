@@ -1,0 +1,33 @@
+{
+  "operation": "completion",
+  "deploymentId": "deployment-a",
+  "threadId": "thread-a",
+  "policy": {
+    "policyRef": "policy-a",
+    "deploymentId": "deployment-a",
+    "requiresTransferAttestation": true,
+    "qualifyingOutcomes": [
+      "TRANSFERRED",
+      "FILED"
+    ],
+    "allowedDestinationCategories": [
+      "ARCHIVE"
+    ]
+  },
+  "attestations": [
+    {
+      "attestationId": "attestation-1",
+      "deploymentId": "deployment-a",
+      "threadId": "thread-a",
+      "actorRef": "staff-a",
+      "attestedAt": "2026-08-12T12:00:00.000Z",
+      "outcome": "TRANSFERRED",
+      "destinationCategory": "ARCHIVE",
+      "completionPolicyRef": "policy-a"
+    }
+  ],
+  "controls": [],
+  "authorizedAttestationActorRefs": [
+    "staff-a"
+  ]
+}
