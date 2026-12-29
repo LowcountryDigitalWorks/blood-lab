@@ -147,6 +147,22 @@ jobs:
           test "$status" -eq 1
           python3 tests/diff_test.py
 
+      - name: sx-thread-lifecycle (check, test, build, differential)
+        working-directory: sx-thread-lifecycle
+        run: |
+          set -euo pipefail
+          blood check
+          blood test
+          blood build
+          ./sx_thread_lifecycle fixtures/valid-transition.json
+          ./sx_thread_lifecycle --json fixtures/valid-transition.json
+          set +e
+          ./sx_thread_lifecycle --json fixtures/invalid-transition.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          python3 tests/diff_test.py
+
       - name: bloodpdf-demo (schema validation and SHA-256 determinism)
         working-directory: bloodpdf-demo
         run: |
