@@ -1,0 +1,5 @@
+Package {
+    name: "sx_thread_lifecycle"
+    version: "0.1.0"
+    entry: "sx_thread_lifecycle.main"
+}

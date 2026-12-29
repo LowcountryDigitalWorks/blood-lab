@@ -1,0 +1,20 @@
+{
+  "operation": "transition",
+  "thread": {
+    "deploymentId": "deployment-a",
+    "threadId": "thread-a",
+    "queueId": "queue-a",
+    "routingCategory": "GENERAL",
+    "state": "DISPOSED",
+    "createdAt": "2026-08-12T12:00:00.000Z",
+    "updatedAt": "2026-08-12T12:00:00.000Z",
+    "lastActivityAt": "2026-08-12T12:00:00.000Z",
+    "attentionAt": "2026-08-12T12:00:00.000Z",
+    "version": 3
+  },
+  "targetState": "NEW",
+  "expectedVersion": 3,
+  "options": {
+    "at": "2026-08-12T13:00:00.000Z"
+  }
+}

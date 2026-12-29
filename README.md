@@ -134,6 +134,25 @@ Unlike the TypeScript functions, which assume already-typed records, this CLI re
 
 This package does not authenticate actors, verify cryptographic signatures, write workflow state, or complete threads. Like the source, it does not reject cyclic supersession chains by itself; every controlled attestation is disqualified during completion evaluation.
 
+### sx-thread-lifecycle (v0.1 — Phase 3b shadow differential port)
+
+Read-only, non-production shadow differential port of the thread lifecycle rules in [LowcountryDigitalWorks/secure-exchange](https://github.com/LowcountryDigitalWorks/secure-exchange) `src/domain/thread.ts` at commit `a0650ec49ee43ac2ef249293908507208956942c`:
+
+- `transition` (alias `transitionThread`): ports `transitionThread`. The expected version is checked first (`STALE_VERSION`), then `ALLOWED_THREAD_TRANSITIONS` (`INVALID_TRANSITION`). On success it returns the next thread: `state`, `updatedAt`, and `version + 1`; completing also sets `completedAt` and, when supplied, `dispositionDueAt`; disposing sets `disposedAt`. Other fields keep their values and key order, and new fields are appended, as with object spread.
+- `allowed` (alias `isThreadTransitionAllowed`): ports `isThreadTransitionAllowed` for `from` and `to`. The evaluation succeeds (exit `0`) even when the answer is `false`; the answer is in `allowed`.
+- `staffReply` (aliases `requireStaffReplyAllowed`, `isStaffReplyAllowed`) and `externalReply` (aliases `requireExternalReplyAllowed`, `isExternalReplyAllowed`): replies are allowed only in `NEW`, `IN_PROGRESS`, `AWAITING_EXTERNAL`, and `AWAITING_STAFF`; otherwise `REPLY_NOT_ALLOWED`.
+- `activity` (alias `recordThreadActivity`) and `externalActivity` (alias `recordExternalThreadActivity`): version-checked updates of `updatedAt`, `lastActivityAt`, and `version`; external activity also sets `attentionAt`. Like the source, neither checks the lifecycle state.
+
+States: `NEW`, `IN_PROGRESS`, `AWAITING_EXTERNAL`, `AWAITING_STAFF`, `COMPLETED`, `EXPIRED`, `DISPOSED`. `DISPOSED` is terminal.
+
+Input is a JSON object with `operation` and the fields for that operation. See `sx-thread-lifecycle/fixtures/` for complete synthetic examples.
+
+Unlike the TypeScript functions, which assume already-typed records, this CLI requires every consumed field to have the declared type (including known lifecycle states) and validates all of them before evaluation. Additional thread fields are ignored by the rules and preserved in the returned thread. Duplicate JSON keys follow the parser's last-value behavior.
+
+`--json` returns `valid`, the canonical `operation`, `allowed`, `thread`, `error_code`, `errors`, and `error_count`; the default output is human-readable. The CLI reads one file or stdin and never writes thread state. Exit code `0` means allowed or valid, `1` means denied or invalid, and `2` means unreadable input, malformed JSON, or a usage error. `sx-thread-lifecycle/tests/diff_test.py` compares byte-identical output and exit codes with `tests/reference_validator.py`.
+
+This package does not authorize actors, apply the application-level rule that completion must go through the completion-policy path (`USE_COMPLETION_SERVICE`), evaluate completion policy (see `sx-evidence-verifier`), or persist workflow state.
+
 ### bloodpdf-demo
 
 Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sans fonts (see `bloodpdf-demo/FONT-NOTICE.md` and `bloodpdf-demo/README.md`):
@@ -148,8 +167,8 @@ Deterministic HTML-to-PDF prototype using `bloodpdf@1.1.0` and bundled DejaVu Sa
 
 ## Requirements
 
-- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, `dc-export-validator`, `sx-attachment-metadata`, and `sx-evidence-verifier`
-- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, `dc-export-validator/tests/diff_test.py`, `sx-attachment-metadata/tests/diff_test.py`, and `sx-evidence-verifier/tests/diff_test.py`
+- Blood `0.0.25` for `ledger-validator`, `receipt-redactor`, `schema-validator`, `dc-export-validator`, `sx-attachment-metadata`, `sx-evidence-verifier`, and `sx-thread-lifecycle`
+- Python 3 for `ledger-validator/tests/diff_test.py`, `schema-validator/tests/diff_test.py`, `dc-export-validator/tests/diff_test.py`, `sx-attachment-metadata/tests/diff_test.py`, `sx-evidence-verifier/tests/diff_test.py`, and `sx-thread-lifecycle/tests/diff_test.py`
 - Node.js 20 or newer for `bloodpdf-demo`
 
 ## Build and test
@@ -185,6 +204,11 @@ blood check && blood test && blood build
 ./sx_evidence_verifier --json fixtures/valid-completion.json
 python3 tests/diff_test.py
 
+cd ../sx-thread-lifecycle
+blood check && blood test && blood build
+./sx_thread_lifecycle --json fixtures/valid-transition.json
+python3 tests/diff_test.py
+
 cd ../bloodpdf-demo
 npm ci
 node validate-evidence-pack.mjs
@@ -195,12 +219,12 @@ node shadow-compare.mjs
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all six Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, 133-case `dc-export-validator`, 383-case `sx-attachment-metadata`, and 380-case `sx-evidence-verifier` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
+`.github/workflows/ci.yml` runs on `push` to `main` and on `pull_request`. It installs Blood v0.0.25 (SHA-256 verified), runs `blood check`, `blood test`, and `blood build` for all seven Blood packages, verifies `receipt-redactor` positive and negative fixtures, runs the 14-case `ledger-validator`, 23-case `schema-validator`, 133-case `dc-export-validator`, 383-case `sx-attachment-metadata`, 380-case `sx-evidence-verifier`, and 638-case `sx-thread-lifecycle` differential suites, validates the `ldw.client-report-evidence.v1` fixture, and verifies 3x SHA-256 byte-identical PDF determinism in `bloodpdf-demo`. A separate `continue-on-error` shadow job pins `bloodpdf@1.1.0` plus bundled DejaVu fonts, records 3x PDF SHA-256, page count, and warnings, and reports baseline diffs without blocking required CI.
 
 ## Roadmap
 
-- Completed: Phases 1–2b (initial validators, redaction, PDF determinism), Phase 2c (attachment metadata), Phase 3a (transfer-evidence verification).
-- Next candidate: Phase 3b — a read-only Blood prototype for secure-exchange thread lifecycle transitions (`src/domain/thread.ts`), with the same synthetic differential testing.
+- Completed: Phases 1–2b (initial validators, redaction, PDF determinism), Phase 2c (attachment metadata), Phase 3a (transfer-evidence verification), Phase 3b (thread lifecycle transitions).
+- Next candidate: Phase 3c — a read-only Blood prototype for secure-exchange queue and routing rules (`src/domain/queue.ts`), with the same synthetic differential testing.
 - Later candidates: a unified local test harness and an evaluation of Blood WebAssembly builds.
 - Production promotion remains out of scope until Blood matures and passes security audits.
 
