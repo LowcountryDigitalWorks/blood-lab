@@ -1,0 +1,493 @@
+namespace sx_evidence_verifier
+
+// Non-production shadow differential port from LowcountryDigitalWorks/secure-exchange
+// at a0650ec49ee43ac2ef249293908507208956942c:
+//   completion: src/domain/policy.ts evaluateCompletionPolicy
+//   control/history: src/adapters/in-memory-workflow-store.ts validateControl
+// The lab CLI requires typed input and validates every consumed field before evaluation.
+// It is read-only and does not verify signatures or authenticate actors.
+
+struct Invalid {
+    message: str,
+}
+
+pub struct Report {
+    pub valid: bool,
+    pub operation: Option<str>,
+    pub qualifying_attestation_id: Option<str>,
+    pub error_code: Option<str>,
+    pub errors: Vec<str>,
+}
+
+fn bad(path: str, expected: str) -> Invalid {
+    Invalid { message: "$path must be $expected" }
+}
+
+fn obj(n: std.json.Value, key: str, path: str) -> std.json.Value fails { Invalid } {
+    try {
+        let g = n.get(key)?
+        if g.is_object() {
+            return g.clone()
+        }
+    } catch {
+        _ => {
+            fail bad(path, "an object")
+        },
+    }
+    fail bad(path, "an object")
+}
+
+fn arr(n: std.json.Value, key: str, path: str) -> std.json.Value fails { Invalid } {
+    try {
+        let g = n.get(key)?
+        if g.is_array() {
+            return g.clone()
+        }
+    } catch {
+        _ => {
+            fail bad(path, "an array")
+        },
+    }
+    fail bad(path, "an array")
+}
+
+fn string_field(n: std.json.Value, key: str, path: str) -> str fails { Invalid } {
+    try {
+        let g = n.get(key)?
+        if g.is_str() {
+            return g.as_str() ?? ""
+        }
+    } catch {
+        _ => {
+            fail bad(path, "a string")
+        },
+    }
+    fail bad(path, "a string")
+}
+
+fn boolean_field(n: std.json.Value, key: str, path: str) -> bool fails { Invalid } {
+    try {
+        let g = n.get(key)?
+        if g.is_bool() {
+            return g.as_bool() ?? false
+        }
+    } catch {
+        _ => {
+            fail bad(path, "a boolean")
+        },
+    }
+    fail bad(path, "a boolean")
+}
+
+fn element(n: std.json.Value, i: u64) -> std.json.Value fails { Invalid } {
+    try {
+        let g = n.at(i)?
+        return g.clone()
+    } catch {
+        _ => {
+            fail bad("array element", "available")
+        },
+    }
+}
+
+fn object_element(n: std.json.Value, i: u64, path: str) -> std.json.Value fails { Invalid } {
+    let g = element(n, i)?
+    if !g.is_object() {
+        fail bad("$path[$i]", "an object")
+    }
+    g
+}
+
+fn s(n: std.json.Value, key: str) -> str {
+    try {
+        let g = n.get(key)?
+        g.as_str() ?? ""
+    } catch {
+        _ => "",
+    }
+}
+
+fn has(n: std.json.Value, key: str) -> bool {
+    try {
+        let _present = n.get(key)?
+        return true
+    } catch {
+        _ => {
+            return false
+        },
+    }
+}
+
+fn strings(n: std.json.Value, key: str, path: str) -> Vec<str> fails { Invalid } {
+    let a = arr(n, key, path)?
+    let out: Vec<str> = []
+    for i in 0..a.len() {
+        let e = element(a, i)?
+        if !e.is_str() {
+            fail bad("$path[$i]", "a string")
+        }
+        out.push(e.as_str() ?? "")
+    }
+    out
+}
+
+fn contains(list: Vec<str>, value: str) -> bool {
+    for v in list {
+        if v == value {
+            return true
+        }
+    }
+    false
+}
+
+fn outcome(v: str) -> bool {
+    v == "TRANSFERRED" || v == "FILED" || v == "FAILED"
+}
+
+fn validate_attestations(root: std.json.Value) -> std.json.Value fails { Invalid } {
+    let a = arr(root, "attestations", "attestations")?
+    for i in 0..a.len() {
+        let p = "attestations[$i]"
+        let e = object_element(a, i, "attestations")?
+        for k in ["attestationId", "deploymentId", "threadId", "actorRef", "outcome", "destinationCategory", "completionPolicyRef"] {
+            let v = string_field(e, k, "$p.$k")?
+            if k == "outcome" && !outcome(v) {
+                fail bad("$p.outcome", "TRANSFERRED, FILED, or FAILED")
+            }
+        }
+    }
+    a
+}
+
+fn validate_control_shape(e: std.json.Value, p: str) fails { Invalid } {
+    for k in ["deploymentId", "threadId", "targetAttestationId", "action", "reasonCode"] {
+        let v = string_field(e, k, "$p.$k")?
+        if k == "action" && v != "SUPERSEDE" && v != "INVALIDATE" {
+            fail bad("$p.action", "SUPERSEDE or INVALIDATE")
+        }
+        if k == "reasonCode" && v != "CORRECTION" && v != "ENTERED_IN_ERROR" && v != "POLICY_MISMATCH" {
+            fail bad("$p.reasonCode", "CORRECTION, ENTERED_IN_ERROR, or POLICY_MISMATCH")
+        }
+    }
+    if has(e, "replacementAttestationId") {
+        let _replacement = string_field(e, "replacementAttestationId", "$p.replacementAttestationId")?
+    }
+}
+
+fn validate_controls(root: std.json.Value) -> std.json.Value fails { Invalid } {
+    let a = arr(root, "controls", "controls")?
+    for i in 0..a.len() {
+        let e = object_element(a, i, "controls")?
+        validate_control_shape(e, "controls[$i]")?
+    }
+    a
+}
+
+
+fn denied(op: str, code: str, message: str) -> Report {
+    Report {
+        valid: false,
+        operation: .Some(op.clone()),
+        qualifying_attestation_id: .None,
+        error_code: .Some(code.clone()),
+        errors: [message.clone()],
+    }
+}
+
+fn allowed(op: str, id: Option<str>) -> Report {
+    Report {
+        valid: true,
+        operation: .Some(op.clone()),
+        qualifying_attestation_id: id.clone(),
+        error_code: .None,
+        errors: [],
+    }
+}
+
+fn completion(root: std.json.Value) -> Report fails { Invalid } {
+    let deployment = string_field(root, "deploymentId", "deploymentId")?
+    let thread = string_field(root, "threadId", "threadId")?
+    let policy = obj(root, "policy", "policy")?
+    let policy_ref = string_field(policy, "policyRef", "policy.policyRef")?
+    let policy_deployment = string_field(policy, "deploymentId", "policy.deploymentId")?
+    let required = boolean_field(policy, "requiresTransferAttestation", "policy.requiresTransferAttestation")?
+    let outcomes = strings(policy, "qualifyingOutcomes", "policy.qualifyingOutcomes")?
+    for i in 0..outcomes.len() {
+        if !outcome(outcomes[i]) {
+            fail bad("policy.qualifyingOutcomes[$i]", "TRANSFERRED, FILED, or FAILED")
+        }
+    }
+    let destinations = strings(policy, "allowedDestinationCategories", "policy.allowedDestinationCategories")?
+    let attestations = validate_attestations(root)?
+    let controls = validate_controls(root)?
+    let actors = strings(root, "authorizedAttestationActorRefs", "authorizedAttestationActorRefs")?
+
+    if policy_deployment != deployment {
+        return denied("completion", "INVALID_POLICY", "Completion policy rejected the attempt: INVALID_POLICY.")
+    }
+    if !required {
+        return allowed("completion", .None)
+    }
+    if outcomes.is_empty() || destinations.is_empty() {
+        return denied("completion", "INVALID_POLICY", "Completion policy rejected the attempt: INVALID_POLICY.")
+    }
+
+    let disqualified: Vec<str> = []
+    for j in 0..controls.len() {
+        let c = object_element(controls, j, "controls")?
+        if s(c, "deploymentId") == deployment && s(c, "threadId") == thread {
+            disqualified.push(s(c, "targetAttestationId"))
+        }
+    }
+    for i in 0..attestations.len() {
+        let a = object_element(attestations, i, "attestations")?
+        let id = s(a, "attestationId")
+        if s(a, "deploymentId") == deployment && s(a, "threadId") == thread &&
+            s(a, "completionPolicyRef") == policy_ref &&
+            contains(outcomes, s(a, "outcome")) &&
+            contains(destinations, s(a, "destinationCategory")) &&
+            contains(actors, s(a, "actorRef")) &&
+            !contains(disqualified, id) {
+            return allowed("completion", .Some(id))
+        }
+    }
+    denied("completion", "QUALIFYING_TRANSFER_ATTESTATION_REQUIRED", "Completion policy rejected the attempt: QUALIFYING_TRANSFER_ATTESTATION_REQUIRED.")
+}
+
+fn attestation_exists(attestations: std.json.Value, c: std.json.Value, id: str) -> bool fails { Invalid } {
+    for i in 0..attestations.len() {
+        let a = object_element(attestations, i, "attestations")?
+        if s(a, "deploymentId") == s(c, "deploymentId") && s(a, "threadId") == s(c, "threadId") && s(a, "attestationId") == id {
+            return true
+        }
+    }
+    false
+}
+
+/// Checks one control against attestations and the first prior entries of controls.
+fn control_problem(c: std.json.Value, attestations: std.json.Value, controls: std.json.Value, prior: u64) -> Option<str> fails { Invalid } {
+    let target = s(c, "targetAttestationId")
+    if !attestation_exists(attestations, c, target)? {
+        return .Some("Attestation control target does not exist in the authoritative scope.")
+    }
+    for i in 0..prior {
+        let old = object_element(controls, i, "controls")?
+        if s(old, "deploymentId") == s(c, "deploymentId") && s(old, "threadId") == s(c, "threadId") && s(old, "targetAttestationId") == target {
+            return .Some("Attestation is already superseded or invalidated.")
+        }
+    }
+    let replacement_present = has(c, "replacementAttestationId")
+    if s(c, "action") == "SUPERSEDE" {
+        if !replacement_present || s(c, "replacementAttestationId") == target {
+            return .Some("Supersession requires a distinct replacement attestation.")
+        }
+        if !attestation_exists(attestations, c, s(c, "replacementAttestationId"))? {
+            return .Some("Supersession replacement does not exist in the authoritative scope.")
+        }
+    } else if replacement_present {
+        return .Some("Invalidation must not specify a replacement attestation.")
+    }
+    .None
+}
+
+fn control(root: std.json.Value) -> Report fails { Invalid } {
+    let attestations = validate_attestations(root)?
+    let controls = validate_controls(root)?
+    let c = obj(root, "control", "control")?
+    validate_control_shape(c, "control")?
+    if control_problem(c, attestations, controls, controls.len())? is .Some(message) {
+        return denied("control", "INVALID_ATTESTATION_CONTROL", message)
+    }
+    allowed("control", .None)
+}
+
+/// Replays a control history from an empty history, stopping at the first invalid control.
+fn history(root: std.json.Value) -> Report fails { Invalid } {
+    let attestations = validate_attestations(root)?
+    let controls = validate_controls(root)?
+    for i in 0..controls.len() {
+        let c = object_element(controls, i, "controls")?
+        if control_problem(c, attestations, controls, i)? is .Some(message) {
+            return denied("history", "INVALID_ATTESTATION_CONTROL", "controls[$i]: $message")
+        }
+    }
+    allowed("history", .None)
+}
+
+pub fn run_request(root: std.json.Value) -> Report {
+    if !root.is_object() {
+        return Report { valid: false, operation: .None, qualifying_attestation_id: .None, error_code: .Some("INVALID_INPUT"), errors: ["root must be an object"] }
+    }
+    let raw = s(root, "operation")
+    let op = if raw == "completion" || raw == "evaluateCompletionPolicy" {
+        "completion"
+    } else if raw == "control" || raw == "validateAttestationControl" {
+        "control"
+    } else if raw == "history" {
+        "history"
+    } else {
+        ""
+    }
+    if op == "" {
+        return Report { valid: false, operation: .None, qualifying_attestation_id: .None, error_code: .Some("INVALID_INPUT"), errors: ["operation must be one of: completion, control, history"] }
+    }
+    try {
+        if op == "completion" {
+            return completion(root)?
+        } else if op == "control" {
+            return control(root)?
+        } else {
+            return history(root)?
+        }
+    } catch {
+        Invalid { message } => {
+            return denied(op, "INVALID_INPUT", message)
+        },
+    }
+}
+fn json_escape(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(34)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34 {
+            out.push_str("\\\"")
+        } else if b == 92 {
+            out.push_str("\\\\")
+        } else if b == 10 {
+            out.push_str("\\n")
+        } else if b == 13 {
+            out.push_str("\\r")
+        } else if b == 9 {
+            out.push_str("\\t")
+        } else if b < 32 {
+            let hex = "0123456789abcdef"
+            out.push_str("\\u00")
+            out.push_byte(hex.byte((b / 16).to_u64()))
+            out.push_byte(hex.byte((b % 16).to_u64()))
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34)
+    out.to_str() ?? "\"\""
+}
+
+
+fn optional_json(v: Option<str>) -> str {
+    if v is .Some(x) { json_escape(x) } else { "null" }
+}
+
+pub fn summary_json(r: Report) -> str {
+    let valid = if r.valid { "true" } else { "false" }
+    let op = optional_json(r.operation)
+    let id = optional_json(r.qualifying_attestation_id)
+    let code = optional_json(r.error_code)
+    let count = r.errors.len()
+    let joined = if r.errors.is_empty() { "" } else { json_escape(r.errors[0]) }
+    return "{\"valid\":$valid,\"operation\":$op,\"qualifying_attestation_id\":$id,\"error_code\":$code,\"errors\":[$joined],\"error_count\":$count}\n"
+}
+
+pub fn summary(r: Report) -> str {
+    let op = if r.operation is .Some(o) { o.clone() } else { "<unknown>" }
+    let out = "sx-evidence-verifier: $op\n"
+    if r.qualifying_attestation_id is .Some(id) {
+        out.push("qualifying_attestation_id: $id\n")
+    }
+    if r.error_code is .Some(code) {
+        out.push("error_code: $code\n")
+    }
+    for e in r.errors {
+        out.push("  - $e\n")
+    }
+    out.push(if r.valid { "result: VALID\n" } else { "result: INVALID\n" })
+    out
+}
+
+/// Usage: sx-evidence-verifier [--json] [FILE|-]. Exit 0 valid, 1 denied/invalid, 2 input or usage error.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let json_mode = false
+        let file_arg: Option<str> = .None
+        for a in args {
+            if a == "--json" && !json_mode {
+                json_mode = true
+            } else if file_arg is .None && (a == "-" || a.len() == 0 || a.byte(0) != 45) {
+                file_arg = .Some(a.clone())
+            } else {
+                std.sys.Stdio.eprintln("usage: sx-evidence-verifier [--json] [FILE|-]")
+                return 2
+            }
+        }
+        let from_stdin = if file_arg is .Some(f) { f == "-" } else { true }
+        let source = if from_stdin {
+            "<stdin>"
+        } else if file_arg is .Some(f) {
+            f.clone()
+        } else {
+            "<stdin>"
+        }
+        let text = try {
+            if from_stdin {
+                std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            } else {
+                std.sys.Fs.read_text(source)?
+            }
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("sx-evidence-verifier: cannot read $source")
+                return 2
+            },
+        }
+        let root = try {
+            std.json.Value.parse(text)?
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("sx-evidence-verifier: invalid JSON in $source")
+                return 2
+            },
+        }
+        let rep = run_request(root)
+        let rendered = if json_mode { summary_json(rep) } else { summary(rep) }
+        try {
+            std.sys.Stdio.write_out(rendered)?
+        } catch {
+            _ => {
+                return 2
+            },
+        }
+        if rep.valid { 0 } else { 1 }
+    }
+}
+
+fn fixture_report(name: str) -> Report needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    run_request(std.json.Value.parse(std.sys.Fs.read_text("fixtures/$name")?)?)
+}
+
+test "current attestation qualifies for completion" {
+    provide { std.sys.Host } {
+        let r = fixture_report("valid-completion.json")?
+        assert r.valid
+        assert r.qualifying_attestation_id is .Some(id) && id == "attestation-1"
+    }
+}
+
+test "invalidated attestation does not qualify" {
+    provide { std.sys.Host } {
+        let r = fixture_report("invalid-completion.json")?
+        assert !r.valid
+        assert r.error_code is .Some(code) && code == "QUALIFYING_TRANSFER_ATTESTATION_REQUIRED"
+    }
+}
+
+test "empty control history is valid" {
+    let r = run_request(std.json.Value.parse("{\"operation\":\"history\",\"attestations\":[],\"controls\":[]}")?)
+    assert r.valid
+}
+
+test "non-object request is rejected" {
+    let r = run_request(std.json.Value.parse("[]")?)
+    assert !r.valid
+    assert r.error_code is .Some(code) && code == "INVALID_INPUT"
+}

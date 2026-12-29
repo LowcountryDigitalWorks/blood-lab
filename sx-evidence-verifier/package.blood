@@ -1,0 +1,5 @@
+Package {
+    name: "sx_evidence_verifier"
+    version: "0.1.0"
+    entry: "sx_evidence_verifier.main"
+}
