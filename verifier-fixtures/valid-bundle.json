@@ -1,0 +1,26 @@
+{
+  "schema_version": "ldw.artifact-bundle.v1",
+  "bundle_id": "ldw-blood-lab-valid-001",
+  "generated_at": "2026-12-30T05:00:00Z",
+  "producer": "blood-lab/verify-artifact-bundle",
+  "classification": "redacted_client",
+  "redaction_policy": {
+    "require_redacted": true
+  },
+  "artifacts": [
+    {
+      "path": "summary.txt",
+      "media_type": "text/plain",
+      "content_utf8": "Lowcountry Digital Works artifact check passed.\nAll PII redacted: [REDACTED_EMAIL], [REDACTED_PHONE].\n",
+      "byte_length": 102,
+      "sha256": "593ab365e52f5891b70d1d329ff63e592cf636c20ef9a988a5c5e85bde9dfb79"
+    },
+    {
+      "path": "metrics.json",
+      "media_type": "application/json",
+      "content_utf8": "{\n  \"checked_modules\": 8,\n  \"diff_checks\": 1571,\n  \"status\": \"ok\"\n}\n",
+      "byte_length": 68,
+      "sha256": "8cf001db5b5c0e75edf1cf23ad855d16baef9fdfb5b1be2822fd90f0df94d3cd"
+    }
+  ]
+}
