@@ -1,0 +1,30 @@
+{
+  "schema_version": "ldw.a11y-fixture.v1",
+  "fixture_id": "web-fail-001",
+  "target_type": "web_a11y_tree",
+  "lang": "",
+  "title": "",
+  "landmarks": ["banner"],
+  "headings": [
+    { "level": 1, "text": "Report" },
+    { "level": 3, "text": "Skipped H2" }
+  ],
+  "form_controls": [
+    { "id": "search-box" }
+  ],
+  "images": [
+    { "src": "chart.png" }
+  ],
+  "tables": [
+    {
+      "caption": "Metrics",
+      "headers": [
+        { "text": "Metric" }
+      ]
+    }
+  ],
+  "focus_visible": false,
+  "text_contrast_samples": [
+    { "fg": "#9CA3AF", "bg": "#FFFFFF", "large_text": false }
+  ]
+}
