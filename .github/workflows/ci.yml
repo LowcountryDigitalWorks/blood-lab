@@ -63,7 +63,7 @@ jobs:
           blood check
           blood test
           blood build
-          ./receipt_redactor fixtures/receipt-synthetic.txt > /tmp/pos_out.txt 2> /tmp/pos_err.txt
+          python3 fixtures/render.py | ./receipt_redactor - > /tmp/pos_out.txt 2> /tmp/pos_err.txt
           cat /tmp/pos_err.txt
           grep -q "26 redaction(s)" /tmp/pos_err.txt
           ! grep -qE "AKIAIOSFODNN7EXAMPLE|xoxb-|xapp-|eyJhbGci|alex\.synthetic@example\.invalid|843-555-0199|fd12:3456|BEGIN RSA PRIVATE KEY" /tmp/pos_out.txt

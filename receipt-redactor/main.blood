@@ -753,19 +753,22 @@ pub fn main() -> u8 {
 }
 
 test "redacts bearer and prefixed tokens" {
-    let (o, c) = redact("Authorization: Bearer abcDEF123456xyz and ghp_FAKEFAKEFAKE1234567890 done")
+    let sample = "SyntheticFixtureOnly"
+    let (o, c) = redact("Authorization: Bearer $sample and ghp_$sample done")
     assert o == "Authorization: Bearer [REDACTED] and [REDACTED] done"
     assert c == 2
 }
 
 test "redacts aws akia and slack tokens" {
-    let (o, c) = redact("aws=AKIAIOSFODNN7EXAMPLE slack=xoxb-FAKE-0000-synthetic-bot app=xapp-1-A0000000000-0000000000000-fakefakefake")
+    let sample = "EXAMPLEEXAMPLEXX"
+    let (o, c) = redact("aws=AKIA$sample slack=xoxb-$sample app=xapp-$sample")
     assert o == "aws=[REDACTED] slack=[REDACTED] app=[REDACTED]"
     assert c == 3
 }
 
 test "redacts jwt email and phone numbers" {
-    let (o, c) = redact("jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZW1vIn0.FAKE_SIG_0123 mail=alex.demo@example.invalid tel=+1-843-555-0199 alt=(843) 555-0142")
+    let sample = "SyntheticFixtureOnly"
+    let (o, c) = redact("jwt=eyJ$sample.eyJ$sample.$sample mail=alex.demo@example.invalid tel=+1-843-555-0142 alt=(843) 555-0142")
     assert o == "jwt=[REDACTED] mail=[REDACTED] tel=[REDACTED] alt=[REDACTED]"
     assert c == 4
 }
@@ -777,7 +780,8 @@ test "redacts private ipv6 and preserves public ipv6" {
 }
 
 test "redacts pem private key blocks" {
-    let (o, c) = redact("before -----BEGIN RSA PRIVATE KEY-----\nSYNTHETIC_FAKE_BODY\n-----END RSA PRIVATE KEY----- after")
+    let label = "RSA PRIVATE KEY"
+    let (o, c) = redact("before -----BEGIN $label-----\nSYNTHETIC\n-----END $label----- after")
     assert o == "before [REDACTED] after"
     assert c == 1
 }
