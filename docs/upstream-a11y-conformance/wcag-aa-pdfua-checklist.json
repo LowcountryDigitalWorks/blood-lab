@@ -1,0 +1,117 @@
+{
+  "schema_version": "ldw.a11y-conformance-checklist.v1",
+  "scope": "blood-lab internal prep (no external pushes)",
+  "generated_date": "2026-12-30",
+  "targets": [
+    {
+      "id": "blood-browser",
+      "upstream_repo": "context-dot-dev/blood-browser",
+      "standard": "WCAG 2.2 AA",
+      "checks": [
+        {
+          "id": "BB-A11Y-001",
+          "criterion": "WCAG 2.4.2 / 3.1.1",
+          "name": "Document title and root language",
+          "expect_pass": "<html lang=\"en\"> with non-empty <title>",
+          "expect_fail": "Missing lang attribute or empty/missing <title>",
+          "severity": "error"
+        },
+        {
+          "id": "BB-A11Y-002",
+          "criterion": "WCAG 1.3.1",
+          "name": "Landmarks and single h1 hierarchy",
+          "expect_pass": "Presence of <main> landmark and non-skipping heading levels (h1 -> h2 -> h3)",
+          "expect_fail": "Skipped heading level (h1 -> h3) or missing <main> landmark",
+          "severity": "error"
+        },
+        {
+          "id": "BB-A11Y-003",
+          "criterion": "WCAG 1.3.1 / 4.1.2",
+          "name": "Programmatic form labels",
+          "expect_pass": "Every <input>, <select>, and <textarea> bound via <label for> or aria-label",
+          "expect_fail": "Interactive control without accessible name",
+          "severity": "error"
+        },
+        {
+          "id": "BB-A11Y-004",
+          "criterion": "WCAG 1.1.1",
+          "name": "Image text alternatives",
+          "expect_pass": "Informative <img> has descriptive alt; decorative <img> has alt=\"\"",
+          "expect_fail": "<img> missing alt attribute entirely",
+          "severity": "error"
+        },
+        {
+          "id": "BB-A11Y-005",
+          "criterion": "WCAG 2.4.7 / 2.4.11",
+          "name": "Keyboard focus visibility",
+          "expect_pass": "Focusable elements retain non-zero outline or visible focus ring",
+          "expect_fail": "Global outline: none with no replacement focus indicator",
+          "severity": "warning"
+        },
+        {
+          "id": "BB-A11Y-006",
+          "criterion": "WCAG 1.4.3",
+          "name": "Text contrast ratio",
+          "expect_pass": ">= 4.5:1 normal text, >= 3.0:1 large text (>= 18pt or 14pt bold)",
+          "expect_fail": "Low-contrast body text (< 4.5:1)",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "id": "blood-pdf",
+      "upstream_repo": "bloodpdf@1.1.0 (shadow comparison target)",
+      "standard": "PDF/UA (ISO 14289-1)",
+      "checks": [
+        {
+          "id": "BP-PDFUA-001",
+          "criterion": "ISO 14289-1 7.1",
+          "name": "Marked PDF flag and StructTreeRoot",
+          "expect_pass": "Catalog contains /MarkInfo << /Marked true >> and non-empty /StructTreeRoot",
+          "expect_fail": "Untagged PDF missing /MarkInfo or /StructTreeRoot",
+          "severity": "error"
+        },
+        {
+          "id": "BP-PDFUA-002",
+          "criterion": "ISO 14289-1 7.2",
+          "name": "Natural language tag",
+          "expect_pass": "Catalog specifies valid BCP 47 /Lang (e.g., \"en-US\")",
+          "expect_fail": "Missing or empty /Lang entry",
+          "severity": "error"
+        },
+        {
+          "id": "BP-PDFUA-003",
+          "criterion": "ISO 14289-1 7.1",
+          "name": "Document title and DisplayDocTitle",
+          "expect_pass": "XMP dc:title present and /ViewerPreferences << /DisplayDocTitle true >>",
+          "expect_fail": "Missing title metadata or DisplayDocTitle false/absent",
+          "severity": "error"
+        },
+        {
+          "id": "BP-PDFUA-004",
+          "criterion": "ISO 14289-1 7.3",
+          "name": "Figure alternative text",
+          "expect_pass": "Every /Figure structure element contains non-empty /Alt string",
+          "expect_fail": "/Figure element without /Alt",
+          "severity": "error"
+        },
+        {
+          "id": "BP-PDFUA-005",
+          "criterion": "ISO 14289-1 7.5",
+          "name": "Table header structure",
+          "expect_pass": "Data tables use /TR with /TH header cells declaring /Scope",
+          "expect_fail": "Data table composed exclusively of /TD cells",
+          "severity": "warning"
+        },
+        {
+          "id": "BP-PDFUA-006",
+          "criterion": "ISO 14289-1 7.21.4",
+          "name": "Embedded Unicode mapping",
+          "expect_pass": "Fonts include /ToUnicode CMap for deterministic text extraction",
+          "expect_fail": "Unmapped glyph codes producing garbled extraction",
+          "severity": "error"
+        }
+      ]
+    }
+  ]
+}
