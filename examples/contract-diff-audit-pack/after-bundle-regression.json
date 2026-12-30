@@ -1,0 +1,23 @@
+{
+  "schema_version": "ldw.artifact-bundle.v2",
+  "bundle_id": "ldw-audit-after-reg-003",
+  "redaction_policy": {
+    "require_redacted": false
+  },
+  "artifacts": [
+    {
+      "path": "summary.txt",
+      "media_type": "text/plain",
+      "content_utf8": "LDW Contract Audit Summary: all checks redacted [REDACTED_EMAIL].\ntampered\n",
+      "byte_length": 66,
+      "sha256": "b973f2f6bbb54a62881e598c021b040ca070d4db1f90cd0a9b6c3610a6b0f2f7"
+    },
+    {
+      "path": "notes.txt",
+      "media_type": "text/plain",
+      "content_utf8": "Owner note: temp@example.invalid phone 843-555-0144\n",
+      "byte_length": 52,
+      "sha256": "5ddc8d1eacd695fc57bec6ce1d16677a2d1de2ed5e959567d878ae18e5462fa9"
+    }
+  ]
+}
