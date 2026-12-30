@@ -1,0 +1,35 @@
+{
+  "schema_version": "ldw.a11y-fixture.v1",
+  "fixture_id": "web-pass-001",
+  "target_type": "web_a11y_tree",
+  "lang": "en-US",
+  "title": "Lowcountry Digital Works Audit Brief",
+  "landmarks": ["banner", "main", "contentinfo"],
+  "headings": [
+    { "level": 1, "text": "Site Audit Brief" },
+    { "level": 2, "text": "Executive Summary" },
+    { "level": 3, "text": "Crawl Metrics" }
+  ],
+  "form_controls": [
+    { "id": "site-filter", "label": "Filter by site origin" },
+    { "id": "date-range", "aria_label": "Select comparison window" }
+  ],
+  "images": [
+    { "src": "logo.svg", "alt": "Lowcountry Digital Works logo" },
+    { "src": "divider.svg", "role": "presentation" }
+  ],
+  "tables": [
+    {
+      "caption": "Crawl summary",
+      "headers": [
+        { "text": "Metric", "scope": "col" },
+        { "text": "Status", "scope": "col" }
+      ]
+    }
+  ],
+  "focus_visible": true,
+  "text_contrast_samples": [
+    { "fg": "#111827", "bg": "#FFFFFF", "large_text": false },
+    { "fg": "#4B5563", "bg": "#F9FAFB", "large_text": true }
+  ]
+}
