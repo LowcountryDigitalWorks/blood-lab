@@ -224,8 +224,9 @@ node shadow-compare.mjs
 ## Roadmap
 
 - Completed: Phases 1–2b (initial validators, redaction, PDF determinism), Phase 2c (attachment metadata), Phase 3a (transfer-evidence verification), Phase 3b (thread lifecycle transitions).
-- Next candidate: Phase 3c — a read-only Blood prototype for secure-exchange queue and routing rules (`src/domain/queue.ts`), with the same synthetic differential testing.
-- Later candidates: a unified local test harness and an evaluation of Blood WebAssembly builds.
+- Phase 3c remains a separate candidate for read-only queue and routing comparisons. Phase 3d would make the original TypeScript comparisons repeatable.
+- The first proposed new utility verifies a synthetic collection window and draft delivery from recorded inputs. Follow it with usage accounting and report validation. Benchmark against the current implementation before selecting a language.
+- See the [lab roadmap and ecosystem shortlist](docs/roadmap.md) for proposed acceptance tests, draft dependencies, compiler comparisons and portability experiments.
 - Production promotion remains out of scope until Blood matures and passes security audits.
 
 ## License
