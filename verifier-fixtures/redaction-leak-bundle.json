@@ -1,0 +1,19 @@
+{
+  "schema_version": "ldw.artifact-bundle.v1",
+  "bundle_id": "ldw-blood-lab-leak-003",
+  "generated_at": "2026-12-30T05:00:00Z",
+  "producer": "blood-lab/verify-artifact-bundle",
+  "classification": "redacted_client",
+  "redaction_policy": {
+    "require_redacted": true
+  },
+  "artifacts": [
+    {
+      "path": "receipt-sample.txt",
+      "media_type": "text/plain",
+      "content_utf8": "Contact: test@example.invalid\nPhone: 843-555-0199\nSample-ID: 000-00-0000\n",
+      "byte_length": 73,
+      "sha256": "8b4a4f77f978f8fd1a944384b60a7cc93a16138fae1082ffca386f64bf855560"
+    }
+  ]
+}

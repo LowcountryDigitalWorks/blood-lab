@@ -1,0 +1,19 @@
+{
+  "schema_version": "ldw.artifact-bundle.v1",
+  "bundle_id": "ldw-blood-lab-tampered-002",
+  "generated_at": "2026-12-30T05:00:00Z",
+  "producer": "blood-lab/verify-artifact-bundle",
+  "classification": "internal",
+  "redaction_policy": {
+    "require_redacted": true
+  },
+  "artifacts": [
+    {
+      "path": "summary.txt",
+      "media_type": "text/plain",
+      "content_utf8": "Lowcountry Digital Works artifact check TAMPERED.\n",
+      "byte_length": 102,
+      "sha256": "593ab365e52f5891b70d1d329ff63e592cf636c20ef9a988a5c5e85bde9dfb79"
+    }
+  ]
+}
