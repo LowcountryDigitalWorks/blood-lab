@@ -101,7 +101,8 @@ export function replay(m: Manifest) {
       (want.has(key) && body !== want.get(key))
     )
       conflicts.add(key);
-    found.set(key, body);
+    // Never rewrite the first observation. Any differing later value is a conflict.
+    if (!found.has(key)) found.set(key, body);
   }
   const missing = [...want.keys()].filter((k) => !found.has(k)).sort();
   const unexpected = [...found.keys()].filter((k) => !want.has(k)).sort();

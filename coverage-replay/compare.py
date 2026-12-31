@@ -56,6 +56,9 @@ def cases():
     case("inverted",schedule={"from":200,"until":100})
     case("duplicate-expected", expected=wanted(row(),row()))
     case("conflict", pages=[page(rows=[row(),row(body="b")])])
+    case("whitespace-only", pages=[page(rows=[row(body="  ")])])
+    case("conflict-reversed", pages=[page(rows=[row(body="b"),row()])])
+    case("conflict-then-retry", pages=[page(rows=[row(),row(body="b"),row()])])
     case("retry", good,pages=[page(rows=[row(),row()])])
     pages=[page("start","b"),page("b",None,[row(),row("2")])]
     for i, order in enumerate([pages, pages[::-1]]):
@@ -102,6 +105,8 @@ def suite(rows, host_only):
             raise ValueError((label, wanted_bits, answers))
         if label in ("missing","unexpected","conflict") and not output[{"conflict":"conflicts"}.get(label,label)]:
             raise ValueError(label)
+        if label.startswith("conflict") and output["conflicts"] != ['["inbox","sample","1"]']:
+            raise ValueError("lost conflict evidence")
         results.append(output)
     return results
 
