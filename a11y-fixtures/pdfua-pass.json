@@ -1,0 +1,31 @@
+{
+  "schema_version": "ldw.a11y-fixture.v1",
+  "fixture_id": "pdfua-pass-001",
+  "target_type": "pdf_tag_tree",
+  "lang": "en-US",
+  "title": "LDW Quarterly Evidence Report",
+  "display_doc_title": true,
+  "page_count": 4,
+  "mark_info": { "marked": true },
+  "bookmarks": [
+    { "title": "Overview", "page": 1 },
+    { "title": "Findings", "page": 2 }
+  ],
+  "fonts": [
+    { "name": "Inter-Regular", "to_unicode": true },
+    { "name": "JetBrainsMono-Regular", "to_unicode": true }
+  ],
+  "struct_tree": [
+    { "tag": "H1", "reading_order": 1 },
+    { "tag": "P", "reading_order": 2 },
+    { "tag": "Figure", "reading_order": 3, "alt": "Monthly crawl count trend line" },
+    {
+      "tag": "Table",
+      "reading_order": 4,
+      "headers": [
+        { "text": "Check", "scope": "Column" },
+        { "text": "Outcome", "scope": "Column" }
+      ]
+    }
+  ]
+}

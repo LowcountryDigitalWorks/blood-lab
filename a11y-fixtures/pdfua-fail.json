@@ -1,0 +1,20 @@
+{
+  "schema_version": "ldw.a11y-fixture.v1",
+  "fixture_id": "pdfua-fail-001",
+  "target_type": "pdf_tag_tree",
+  "lang": "",
+  "title": "",
+  "display_doc_title": false,
+  "page_count": 3,
+  "mark_info": { "marked": false },
+  "bookmarks": [],
+  "fonts": [
+    { "name": "CustomFont-Subset", "to_unicode": false }
+  ],
+  "struct_tree": [
+    { "tag": "H1", "reading_order": 2 },
+    { "tag": "P", "reading_order": 1 },
+    { "tag": "Figure", "reading_order": 3, "alt": "" },
+    { "tag": "Table", "reading_order": 4, "headers": [] }
+  ]
+}
