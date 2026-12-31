@@ -1,0 +1,30 @@
+{
+  "schema_version": "ldw.artifact-bundle.v1",
+  "bundle_id": "ldw-audit-after-clean-002",
+  "redaction_policy": {
+    "require_redacted": true
+  },
+  "artifacts": [
+    {
+      "path": "summary.txt",
+      "media_type": "text/plain",
+      "content_utf8": "LDW Contract Audit Summary: all checks redacted [REDACTED_EMAIL].\n",
+      "byte_length": 66,
+      "sha256": "b973f2f6bbb54a62881e598c021b040ca070d4db1f90cd0a9b6c3610a6b0f2f7"
+    },
+    {
+      "path": "metrics.json",
+      "media_type": "application/json",
+      "content_utf8": "{\n  \"checked_modules\": 8,\n  \"diff_checks\": 1580\n}\n",
+      "byte_length": 50,
+      "sha256": "64137eafa42131a0261a53f8f6e33cbae0ba58220699c2f79cb08f5cf9bd9ffd"
+    },
+    {
+      "path": "changelog.txt",
+      "media_type": "text/plain",
+      "content_utf8": "2026-12-30: Updated differential check count.\n",
+      "byte_length": 46,
+      "sha256": "1cefc2870ca02645d9c9219d8ccb6902daadfe653fb203282f867200dedda604"
+    }
+  ]
+}
