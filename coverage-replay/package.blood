@@ -1,0 +1,5 @@
+Package {
+    name: "coverage_replay"
+    version: "0.1.0"
+    entry: "coverage_replay.main"
+}

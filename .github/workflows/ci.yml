@@ -10,6 +10,10 @@ permissions:
   contents: read
 
 jobs:
+  secret-scan:
+    name: LDW secret scan
+    uses: LowcountryDigitalWorks/.github/.github/workflows/security-secrets.yml@48aae1bb54e5857a0113e0a02928b7646de1286c
+
   blood:
     name: blood check, test, differential, and determinism
     runs-on: ubuntu-latest
@@ -59,7 +63,7 @@ jobs:
           blood check
           blood test
           blood build
-          ./receipt_redactor fixtures/receipt-synthetic.txt > /tmp/pos_out.txt 2> /tmp/pos_err.txt
+          python3 fixtures/render.py | ./receipt_redactor - > /tmp/pos_out.txt 2> /tmp/pos_err.txt
           cat /tmp/pos_err.txt
           grep -q "26 redaction(s)" /tmp/pos_err.txt
           ! grep -qE "AKIAIOSFODNN7EXAMPLE|xoxb-|xapp-|eyJhbGci|alex\.synthetic@example\.invalid|843-555-0199|fd12:3456|BEGIN RSA PRIVATE KEY" /tmp/pos_out.txt
@@ -162,6 +166,21 @@ jobs:
           set -e
           test "$status" -eq 1
           python3 tests/diff_test.py
+
+      - name: Set up Node for the replay reference
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Check coverage replay against host and oracle twice
+        working-directory: coverage-replay
+        run: |
+          set -euo pipefail
+          blood check
+          blood test
+          blood build
+          python3 compare.py
 
       - name: bloodpdf-demo (schema validation and SHA-256 determinism)
         working-directory: bloodpdf-demo
